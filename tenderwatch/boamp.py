@@ -8,6 +8,7 @@ import requests
 from .config import BOAMP_URL
 
 PAGE = 100
+MAX_TEXT = 24000
 
 
 def fetch_since(since: date, max_records: int = 2000) -> list[dict]:
@@ -59,18 +60,24 @@ def load_file(path) -> list[dict]:
     return json.loads(open(path, encoding="utf-8").read())
 
 
-def _flatten(node, path="", lines=None):
-    """Flatten the nested notice JSON into 'path: value' lines, dropping empty markers."""
+def _flatten(node, path=(), lines=None):
+    """Flatten the nested notice JSON into short 'parent.key: value' lines.
+
+    Handles both national forms and EU eForms (XML-like JSON): namespace prefixes, XML attributes
+    ('@...') and the '#text' level are dropped so the text stays compact.
+    """
     if lines is None:
         lines = []
     if isinstance(node, dict):
         for k, v in node.items():
-            _flatten(v, f"{path}.{k}" if path else k, lines)
+            if k.startswith("@"):
+                continue
+            _flatten(v, path if k == "#text" else path + (k.split(":")[-1],), lines)
     elif isinstance(node, list):
-        for i, v in enumerate(node):
+        for v in node:
             _flatten(v, path, lines)
     elif node not in ("", None):
-        lines.append(f"{path.split('.', 1)[-1]}: {node}")
+        lines.append(f"{'.'.join(path[-2:])}: {node}")
     return lines
 
 
@@ -91,16 +98,27 @@ def _find(node, key):
     return None
 
 
+def _cpv(donnees):
+    """Main CPV code: national forms use 'classPrincipale', eForms use MainCommodityClassification."""
+    cpv = _find(donnees, "classPrincipale")
+    if cpv is None:
+        main = _find(donnees, "cac:MainCommodityClassification")
+        cpv = _find(main, "cbc:ItemClassificationCode") if main else None
+    if isinstance(cpv, list):
+        cpv = cpv[0] if cpv else None
+    if isinstance(cpv, dict):
+        cpv = cpv.get("#text")
+    return str(cpv) if cpv else None
+
+
 def normalize(rec: dict) -> dict:
     """Map a raw BOAMP record to our flat tender dict."""
     try:
         donnees = json.loads(rec["donnees"]) if isinstance(rec.get("donnees"), str) else (rec.get("donnees") or {})
     except json.JSONDecodeError:
         donnees = {}
-    cpv = _find(donnees, "classPrincipale")
-    if isinstance(cpv, list):
-        cpv = cpv[0] if cpv else None
-    text = "\n".join(_flatten(donnees))[:14000]
+    cpv = _cpv(donnees)
+    text = "\n".join(dict.fromkeys(_flatten(donnees)))[:MAX_TEXT]
     dept = rec.get("code_departement") or []
     return {
         "idweb": rec["idweb"],
@@ -109,7 +127,7 @@ def normalize(rec: dict) -> dict:
         "objet": rec.get("objet"),
         "buyer": rec.get("nomacheteur"),
         "dept": ",".join(dept) if isinstance(dept, list) else dept,
-        "cpv": str(cpv) if cpv else None,
+        "cpv": cpv,
         "url": rec.get("url_avis"),
         "text": f"OBJET: {rec.get('objet')}\nACHETEUR: {rec.get('nomacheteur')}\n{text}",
     }

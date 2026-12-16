@@ -30,6 +30,14 @@ CREATE TABLE IF NOT EXISTS decisions (
 """
 
 
+# one row per (tender, profile) decision, as shown by the dashboard
+QUERY = (
+    "SELECT d.profile_id, d.status, d.decision, d.confidence, d.reasons, d.business_unit, d.checklist, "
+    "t.idweb, t.objet, t.buyer, t.dept, t.deadline, t.url, t.extraction "
+    "FROM decisions d JOIN tenders t USING(idweb) ORDER BY t.deadline"
+)
+
+
 @contextmanager
 def connect():
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)

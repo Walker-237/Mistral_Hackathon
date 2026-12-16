@@ -6,13 +6,14 @@ The agent is run on every labeled pair (pre-filter bypassed: we measure the deci
 """
 import argparse
 import json
-from collections import defaultdict
+import re
+import time
 
 import pandas as pd
 
-from tenderwatch import boamp
+from tenderwatch import boamp, llm
 from tenderwatch.baseline import baseline
-from tenderwatch.config import LABELS_PATH, ROOT, load_profiles
+from tenderwatch.config import EVAL_TENDERS, LABELS_PATH, MISTRAL_MODEL, ROOT, load_profiles
 from tenderwatch.decide import decide
 from tenderwatch.extract import extract
 
@@ -34,16 +35,22 @@ def prf(df, col):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--labels", default=str(LABELS_PATH))
+    ap.add_argument("--limit", type=int, help="only the first N labeled pairs (results.md is not overwritten)")
     a = ap.parse_args()
+    start = time.monotonic()
 
     labels = pd.read_csv(a.labels, dtype=str).fillna("")
     labels["label"] = labels["label"].map(norm_label)
     if labels["label"].isna().any():
         raise SystemExit("Some labels are empty/invalid: use 'go' or 'no-go' in data/labels.csv")
+    if a.limit:
+        labels = labels.head(a.limit)
+    if "reason" not in labels:
+        labels["reason"] = ""
     profiles = load_profiles()
-    tenders = {t["idweb"]: t for t in map(boamp.normalize, boamp.load_file(ROOT / "data" / "eval_tenders.json"))}
+    tenders = {t["idweb"]: t for t in map(boamp.normalize, boamp.load_file(EVAL_TENDERS))}
 
-    cache_path = ROOT / "data" / "eval_cache.json"
+    cache_path = ROOT / "data" / f"eval_cache_{re.sub(r'[^A-Za-z0-9.-]', '_', MISTRAL_MODEL)}.json"
     cache = json.loads(cache_path.read_text(encoding="utf-8")) if cache_path.exists() else {"ex": {}, "dec": {}}
     out = []
     for i, row in labels.iterrows():
@@ -57,7 +64,7 @@ def main():
         d = cache["dec"][k]
         out.append({"profile_id": row.profile_id, "idweb": row.idweb, "objet": (t["objet"] or "")[:90],
                     "label": row.label, "agent": d["decision"], "baseline": baseline(t, prof),
-                    "reasons": " | ".join(d.get("reasons", []))})
+                    "your_reason": row.reason, "reasons": " | ".join(d.get("reasons", []))})
         print(f"[{i + 1}/{len(labels)}] {k}: label={row.label} agent={d['decision']} baseline={out[-1]['baseline']}")
     df = pd.DataFrame(out)
 
@@ -77,11 +84,13 @@ def main():
     err = df[df.agent != df.label]
     lines += [f"## Agent errors ({len(err)})", ""]
     for _, e in err.iterrows():
-        lines.append(f"- **{e.profile_id}** `{e.idweb}` {e.objet}: label **{e.label}**, agent **{e.agent}**. {e.reasons}")
+        lines.append(f"- **{e.profile_id}** `{e.idweb}` {e.objet}: label **{e.label}** ({e.your_reason or 'no reason given'}), agent **{e.agent}**: {e.reasons}")
     text = "\n".join(lines)
     print("\n" + text)
-    (ROOT / "eval" / "results.md").write_text(text, encoding="utf-8")
-    df.to_csv(ROOT / "eval" / "results.csv", index=False)
+    if not a.limit:
+        (ROOT / "eval" / "results.md").write_text(text, encoding="utf-8")
+        df.to_csv(ROOT / "eval" / "results.csv", index=False)
+    llm.report(time.monotonic() - start)
 
 
 if __name__ == "__main__":

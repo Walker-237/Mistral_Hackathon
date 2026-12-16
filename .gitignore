@@ -8,9 +8,10 @@
 *.db
 *.db-journal
 *.sqlite*
-data/eval_cache.json
+data/eval_cache*.json
 __pycache__/
 *.pyc
 
 # environment
 .venv/
+data/usage_log.jsonl

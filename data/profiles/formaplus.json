@@ -1,0 +1,16 @@
+{
+  "id": "formaplus", "name": "Formaplus Conseil", "sector": "Formation et conseil",
+  "description": "Cabinet de 22 consultants-formateurs (Paris) : formation professionnelle, management, accompagnement au changement, conseil RH.",
+  "team_size": 22, "revenue_eur": 2300000, "max_contract_eur": 250000,
+  "regions": [], "remote_ok": true,
+  "certifications": ["Qualiopi", "ISO 9001"],
+  "not_certified": ["Organisme de formation habilité sécurité (SST/CACES)", "Certification Datadock expirée", "Agrément formation médicale"],
+  "services": ["Formation en management et leadership", "Formation bureautique et outils numériques", "Accompagnement au changement et conduite de projet", "Conseil RH, GPEC, QVT", "Coaching individuel et d'équipe"],
+  "excluded_services": ["Formations techniques réglementées (CACES, habilitation électrique)", "Formations en langues certifiantes", "Formation initiale diplômante", "Audit financier"],
+  "references_by_sector": {"collectivités territoriales": 7, "État / établissements publics": 4, "santé": 2, "industrie": 3, "éducation": 1},
+  "business_units": [
+    {"name": "Pôle Formation", "scope": "Catalogue et formations intra, management, bureautique"},
+    {"name": "Pôle Conseil & Conduite du changement", "scope": "Accompagnement, organisation, transformation"},
+    {"name": "Pôle RH & Coaching", "scope": "GPEC, QVT, coaching"}],
+  "prefilter": {"cpv_prefixes": ["80", "794", "7961", "79"], "include_keywords": ["formation", "accompagnement", "conseil", "coaching", "management", "ressources humaines"], "exclude_keywords": ["travaux", "nettoyage", "logiciel"], "min_days_to_deadline": 5}
+}

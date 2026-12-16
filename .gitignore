@@ -1,0 +1,16 @@
+# secrets
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+
+# databases and caches
+*.db
+*.db-journal
+*.sqlite*
+data/eval_cache.json
+__pycache__/
+*.pyc
+
+# environment
+.venv/

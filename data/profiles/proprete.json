@@ -1,0 +1,16 @@
+{
+  "id": "proprete", "name": "Atlantique Propreté Services", "sector": "Nettoyage et services généraux",
+  "description": "PME de propreté de 120 agents (Nantes) : nettoyage de locaux, vitrerie, remise en état, espaces verts légers.",
+  "team_size": 120, "revenue_eur": 3800000, "max_contract_eur": 450000,
+  "regions": ["44", "49", "85", "35", "56", "53", "72"], "remote_ok": false,
+  "certifications": ["ISO 9001", "ISO 14001", "Ecolabel européen produits", "Qualipropre"],
+  "not_certified": ["ISO 45001", "Nettoyage en milieu hospitalier (bio-nettoyage ISO 14644)", "Habilitation nucléaire"],
+  "services": ["Nettoyage courant de bureaux, écoles, équipements sportifs", "Vitrerie et remise en état", "Entretien d'espaces verts légers", "Gestion des consommables sanitaires"],
+  "excluded_services": ["Bio-nettoyage hospitalier / salles blanches", "Dératisation", "Gardiennage", "Collecte des déchets"],
+  "references_by_sector": {"collectivités territoriales": 8, "enseignement": 6, "santé": 0, "industrie": 3, "transport": 1},
+  "business_units": [
+    {"name": "Agence Nettoyage tertiaire", "scope": "Bureaux, mairies, écoles, gymnases"},
+    {"name": "Agence Vitrerie & remises en état", "scope": "Vitres, fin de chantier, remise en état"},
+    {"name": "Agence Espaces verts", "scope": "Entretien d'espaces verts légers"}],
+  "prefilter": {"cpv_prefixes": ["909", "9091", "77", "9061"], "include_keywords": ["nettoyage", "propreté", "entretien des locaux", "vitrerie", "espaces verts"], "exclude_keywords": ["logiciel", "travaux de construction", "restauration"], "min_days_to_deadline": 5}
+}

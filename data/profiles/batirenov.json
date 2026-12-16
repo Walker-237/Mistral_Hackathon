@@ -1,0 +1,16 @@
+{
+  "id": "batirenov", "name": "BatiRénov Rhône", "sector": "BTP - rénovation second œuvre",
+  "description": "PME du bâtiment de 38 salariés (Lyon) : peinture, plâtrerie, menuiseries intérieures, rénovation énergétique de bâtiments publics.",
+  "team_size": 38, "revenue_eur": 4100000, "max_contract_eur": 500000,
+  "regions": ["69", "01", "38", "42", "07", "26", "71"], "remote_ok": false,
+  "certifications": ["Qualibat 2111 (peinture)", "Qualibat 5112 (plâtrerie)", "RGE", "MASE"],
+  "not_certified": ["Qualibat gros œuvre", "Qualifelec", "désamiantage (SS3/SS4)"],
+  "services": ["Peinture et revêtements muraux", "Plâtrerie, cloisons, faux-plafonds", "Menuiseries intérieures bois", "Isolation et rénovation énergétique", "Réhabilitation de bâtiments tertiaires et scolaires"],
+  "excluded_services": ["Gros œuvre / structure", "Électricité", "Plomberie-chauffage", "Voirie et réseaux", "Désamiantage"],
+  "references_by_sector": {"collectivités territoriales": 9, "enseignement": 4, "santé": 1, "logement social": 6, "culture/patrimoine": 0},
+  "business_units": [
+    {"name": "Pôle Peinture & Finitions", "scope": "Peinture, revêtements, ravalement intérieur"},
+    {"name": "Pôle Plâtrerie & Menuiserie", "scope": "Cloisons, plafonds, menuiseries intérieures"},
+    {"name": "Pôle Rénovation énergétique", "scope": "Isolation, rénovation thermique"}],
+  "prefilter": {"cpv_prefixes": ["452", "453", "454", "44", "39"], "include_keywords": ["travaux", "réhabilitation", "rénovation", "peinture", "menuiserie", "plâtrerie", "isolation", "ravalement"], "exclude_keywords": ["logiciel", "informatique", "restauration"], "min_days_to_deadline": 7}
+}

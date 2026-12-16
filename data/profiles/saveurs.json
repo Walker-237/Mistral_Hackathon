@@ -1,0 +1,16 @@
+{
+  "id": "saveurs", "name": "Saveurs du Terroir Restauration", "sector": "Restauration collective",
+  "description": "PME de restauration collective de 85 personnes (Toulouse) : cuisine centrale, livraison de repas en liaison froide pour écoles, crèches, EHPAD.",
+  "team_size": 85, "revenue_eur": 6700000, "max_contract_eur": 900000,
+  "regions": ["31", "32", "81", "82", "09", "11", "65"], "remote_ok": false,
+  "certifications": ["ISO 22000", "Agrément sanitaire CE", "Label Bio (Ecocert)", "Label Ici c'est local"],
+  "not_certified": ["HACCP hospitalier spécifique", "Cuisine sur site > 1500 couverts/jour", "Halal / casher certifié"],
+  "services": ["Fabrication et livraison de repas en liaison froide", "Restauration scolaire et petite enfance", "Repas EHPAD et portage à domicile", "Produits bio et locaux (loi EGalim)"],
+  "excluded_services": ["Traiteur événementiel", "Gestion de cafétérias / distributeurs", "Fourniture de denrées seules (négoce)", "Restauration en milieu carcéral"],
+  "references_by_sector": {"collectivités territoriales": 11, "enseignement": 8, "santé / médico-social": 3, "entreprises": 1, "armée": 0},
+  "business_units": [
+    {"name": "Pôle Scolaire & Petite enfance", "scope": "Écoles, crèches, centres de loisirs"},
+    {"name": "Pôle Médico-social", "scope": "EHPAD, portage de repas"},
+    {"name": "Pôle Entreprises & Collectivités", "scope": "Restaurants administratifs, services généraux"}],
+  "prefilter": {"cpv_prefixes": ["55", "15"], "include_keywords": ["restauration", "repas", "cantine", "denrées alimentaires", "alimentation"], "exclude_keywords": ["logiciel", "travaux", "nettoyage"], "min_days_to_deadline": 5}
+}

@@ -5,13 +5,13 @@ Usage: python -m eval.evaluate [--labels data/labels.csv]
 The agent is run on every labeled pair (pre-filter bypassed: we measure the decision quality itself).
 """
 import argparse
+import hashlib
 import json
-import re
 import time
 
 import pandas as pd
 
-from tenderwatch import boamp, llm
+from tenderwatch import boamp, decide as decide_mod, extract as extract_mod, llm
 from tenderwatch.baseline import baseline
 from tenderwatch.config import EVAL_TENDERS, LABELS_PATH, MISTRAL_MODEL, ROOT, load_profiles
 from tenderwatch.decide import decide
@@ -50,7 +50,8 @@ def main():
     profiles = load_profiles()
     tenders = {t["idweb"]: t for t in map(boamp.normalize, boamp.load_file(EVAL_TENDERS))}
 
-    cache_path = ROOT / "data" / f"eval_cache_{re.sub(r'[^A-Za-z0-9.-]', '_', MISTRAL_MODEL)}.json"
+    version = hashlib.sha1((extract_mod.SYSTEM + decide_mod.SYSTEM + MISTRAL_MODEL).encode()).hexdigest()[:8]
+    cache_path = ROOT / "data" / f"eval_cache_{version}.json"  # a prompt or model change starts a new cache
     cache = json.loads(cache_path.read_text(encoding="utf-8")) if cache_path.exists() else {"ex": {}, "dec": {}}
     out = []
     for i, row in labels.iterrows():
@@ -59,11 +60,11 @@ def main():
         if row.idweb not in cache["ex"]:
             cache["ex"][row.idweb] = extract(t)
         if k not in cache["dec"]:
-            cache["dec"][k] = decide(cache["ex"][row.idweb], prof)
+            cache["dec"][k] = decide(cache["ex"][row.idweb], prof, t)
         cache_path.write_text(json.dumps(cache, ensure_ascii=False), encoding="utf-8")
         d = cache["dec"][k]
         out.append({"profile_id": row.profile_id, "idweb": row.idweb, "objet": (t["objet"] or "")[:90],
-                    "label": row.label, "agent": d["decision"], "baseline": baseline(t, prof),
+                    "label": row.label, "agent": d["decision"], "confidence": d["confidence"], "baseline": baseline(t, prof),
                     "your_reason": row.reason, "reasons": " | ".join(d.get("reasons", []))})
         print(f"[{i + 1}/{len(labels)}] {k}: label={row.label} agent={d['decision']} baseline={out[-1]['baseline']}")
     df = pd.DataFrame(out)
@@ -84,7 +85,7 @@ def main():
     err = df[df.agent != df.label]
     lines += [f"## Agent errors ({len(err)})", ""]
     for _, e in err.iterrows():
-        lines.append(f"- **{e.profile_id}** `{e.idweb}` {e.objet}: label **{e.label}** ({e.your_reason or 'no reason given'}), agent **{e.agent}**: {e.reasons}")
+        lines.append(f"- **{e.profile_id}** `{e.idweb}` {e.objet}: label **{e.label}** ({e.your_reason or 'no reason given'}), agent **{e.agent}** ({e.confidence} confidence): {e.reasons}")
     text = "\n".join(lines)
     print("\n" + text)
     if not a.limit:

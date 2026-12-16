@@ -23,6 +23,9 @@ def live_rows():
         return [dict(r) for r in con.execute(QUERY)]
 
 
+LEVELS = {"high": "élevée", "medium": "moyenne", "low": "faible"}
+TYPES = {"service": "prestation de service", "licence_ou_fourniture": "licence / fourniture", "travaux": "travaux"}
+
 profiles = load_profiles()
 st.title("TenderWatch : appels d'offres à traiter")
 
@@ -51,13 +54,17 @@ for r in done:
     if show != "tous" and r["decision"] != show:
         continue
     badge = "🟢 GO" if r["decision"] == "go" else "🔴 NO-GO"
-    with st.expander(f"{badge}  |  {(r['objet'] or '')[:110]}  |  limite {str(r['deadline'])[:10]}"):
+    with st.expander(f"{badge} (confiance {LEVELS.get(r['confidence'], '?')})  |  {(r['objet'] or '')[:100]}  |  limite {str(r['deadline'])[:10]}"):
         a, b = st.columns(2)
         a.markdown(f"**Acheteur** : {r['buyer']}  \n**Département** : {r['dept']}  \n"
-                   f"**Confiance** : {r['confidence']}  \n[Avis BOAMP]({r['url']})")
-        if r["business_unit"]:
+                   f"**Objet acheté** : {TYPES.get(r.get('purchase_type'), '?')}  \n"
+                   f"**Confiance** : {LEVELS.get(r['confidence'], '?')}  \n[Avis BOAMP]({r['url']})")
+        to_verify = json.loads(r.get("to_verify") or "[]")
+    if r["business_unit"]:
             b.markdown(f"**Unité routée** : {r['business_unit']}")
         st.markdown("**Raisons**\n" + "\n".join(f"- {x}" for x in json.loads(r["reasons"] or "[]")))
+        if to_verify:
+            st.markdown("**À vérifier dans le RC/DCE**\n" + "\n".join(f"- {x}" for x in to_verify))
         if r["decision"] == "go":
             st.markdown("**Pièces à déposer**\n" + "\n".join(f"- {x}" for x in json.loads(r["checklist"] or "[]")))
         if r["extraction"]:

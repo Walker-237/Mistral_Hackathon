@@ -12,5 +12,5 @@
     {"name": "Pôle Peinture & Finitions", "scope": "Peinture, revêtements, ravalement intérieur"},
     {"name": "Pôle Plâtrerie & Menuiserie", "scope": "Cloisons, plafonds, menuiseries intérieures"},
     {"name": "Pôle Rénovation énergétique", "scope": "Isolation, rénovation thermique"}],
-  "prefilter": {"cpv_prefixes": ["452", "453", "454", "44", "39"], "include_keywords": ["travaux", "réhabilitation", "rénovation", "peinture", "menuiserie", "plâtrerie", "isolation", "ravalement"], "exclude_keywords": ["logiciel", "informatique", "restauration"], "min_days_to_deadline": 7}
+  "prefilter": {"cpv_prefixes": ["4500", "452", "453", "454", "44", "39"], "include_keywords": ["travaux", "réhabilitation", "rénovation", "peinture", "menuiserie", "plâtrerie", "isolation", "ravalement"], "exclude_keywords": ["logiciel", "informatique", "restauration"], "min_days_to_deadline": 7}
 }

@@ -18,7 +18,9 @@ CREATE TABLE IF NOT EXISTS decisions (
     status TEXT,                         -- filtered | processed | error
     filter_reason TEXT,
     decision TEXT,                       -- go | no-go
-    confidence REAL,
+    confidence TEXT,                     -- high | medium | low
+    purchase_type TEXT,                  -- service | licence_ou_fourniture | travaux
+    to_verify TEXT,                      -- JSON list
     reasons TEXT,                        -- JSON list
     business_unit TEXT,
     checklist TEXT,                      -- JSON list
@@ -32,7 +34,7 @@ CREATE TABLE IF NOT EXISTS decisions (
 
 # one row per (tender, profile) decision, as shown by the dashboard
 QUERY = (
-    "SELECT d.profile_id, d.status, d.decision, d.confidence, d.reasons, d.business_unit, d.checklist, "
+    "SELECT d.profile_id, d.status, d.decision, d.confidence, d.reasons, d.purchase_type, d.to_verify, d.business_unit, d.checklist, "
     "t.idweb, t.objet, t.buyer, t.dept, t.deadline, t.url, t.extraction "
     "FROM decisions d JOIN tenders t USING(idweb) ORDER BY t.deadline"
 )
@@ -44,6 +46,10 @@ def connect():
     con = sqlite3.connect(DB_PATH)
     con.row_factory = sqlite3.Row
     con.executescript(SCHEMA)
+    have = {r["name"] for r in con.execute("PRAGMA table_info(decisions)")}
+    for col in ("purchase_type", "to_verify"):  # databases created by an earlier version
+        if col not in have:
+            con.execute(f"ALTER TABLE decisions ADD COLUMN {col} TEXT")
     try:
         yield con
         con.commit()

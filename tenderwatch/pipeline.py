@@ -22,22 +22,23 @@ def get_extraction(con, t) -> dict:
     return ex
 
 
-def process(con, t, profile, log=print):
+def process(con, t, profile, log=print, use_prefilter=True):
     pid = profile["id"]
     base = baseline(dict(t), profile)
-    reason = prefilter(dict(t), profile)
+    reason = prefilter(dict(t), profile) if use_prefilter else None
     if reason:
         con.execute(
             "INSERT OR REPLACE INTO decisions (idweb, profile_id, status, filter_reason, decision, baseline_decision) "
             "VALUES (?,?,?,?,?,?)", (t["idweb"], pid, "filtered", reason, "no-go", base))
         return
     try:
-        res = decide(get_extraction(con, t), profile)
+        res = decide(get_extraction(con, t), profile, dict(t))
         con.execute(
             "INSERT OR REPLACE INTO decisions (idweb, profile_id, status, decision, confidence, reasons, "
-            "business_unit, checklist, baseline_decision) VALUES (?,?,?,?,?,?,?,?,?)",
+            "business_unit, checklist, baseline_decision, purchase_type, to_verify) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
             (t["idweb"], pid, "processed", res["decision"], res.get("confidence"), dumps(res.get("reasons", [])),
-             res.get("business_unit"), dumps(res.get("checklist", [])), base))
+             res.get("business_unit"), dumps(res.get("checklist", [])), base,
+             res.get("purchase_type"), dumps(res.get("to_verify", []))))
     except Exception as e:
         log(f"  ! {t['idweb']} / {pid}: {e}")
         con.execute(
@@ -54,9 +55,10 @@ def show(con, idweb, pid, log=print):
         log(f"ERROR: {r['error']}")
         return
     log("EXTRACTION: " + json.dumps(json.loads(r["extraction"]), ensure_ascii=False, indent=2))
-    log(f"DECISION: {r['decision'].upper()} (confidence {r['confidence']}) | unit: {r['business_unit']}")
+    log(f"BOUGHT: {r['purchase_type']}\nDECISION: {r['decision'].upper()} (confidence {r['confidence']}) | unit: {r['business_unit']}")
     for x in json.loads(r["reasons"] or "[]"):
         log(f"  - {x}")
+    log(f"TO VERIFY: {json.loads(r['to_verify'] or '[]')}")
     log(f"CHECKLIST: {json.loads(r['checklist'] or '[]')}")
 
 
@@ -70,6 +72,38 @@ def export_demo(log=print):
         return
     DEMO_PATH.write_text(dumps(rows), encoding="utf-8")
     log(f"{done} decisions ({len(rows)} rows) written to {DEMO_PATH}")
+
+
+def rerun(ids: list[str], profile_id: str, log=print):
+    """Re-extract and re-decide stored tenders (after a prompt change), bypassing the pre-filter."""
+    start = time.monotonic()
+    profile = load_profiles()[profile_id]
+    with connect() as con:
+        for idweb in ids:
+            con.execute("UPDATE tenders SET extraction=NULL WHERE idweb=?", (idweb,))
+            t = con.execute("SELECT * FROM tenders WHERE idweb=?", (idweb,)).fetchone()
+            if t is None:
+                log(f"{idweb}: not in the database")
+                continue
+            process(con, t, profile, log, use_prefilter=False)
+            show(con, idweb, profile_id, log)
+            log(f"PRE-FILTER today: {prefilter(dict(t), profile) or 'passes'}")
+    llm.report(time.monotonic() - start, log)
+
+
+def refilter(log=print):
+    """Re-apply the current pre-filter rules to stored rejections. No API call."""
+    with connect() as con:
+        con.execute("DELETE FROM decisions WHERE status='filtered'")
+        n = 0
+        for pid, profile in load_profiles().items():
+            rows = con.execute("SELECT * FROM tenders t WHERE NOT EXISTS (SELECT 1 FROM decisions d "
+                               "WHERE d.idweb=t.idweb AND d.profile_id=?)", (pid,)).fetchall()
+            for t in rows:
+                if prefilter(dict(t), profile):
+                    process(con, t, profile, log)
+                    n += 1
+    log(f"{n} pre-filter rejections recorded with the current rules")
 
 
 def run(since: date | None = None, records: list[dict] | None = None, profile_id: str | None = None,

@@ -32,9 +32,18 @@ ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDe
 ap.add_argument("--days", type=int, default=1)
 ap.add_argument("--profile")
 ap.add_argument("--limit", type=int)
+ap.add_argument("--rerun", nargs="+", metavar="IDWEB", help="re-analyse stored tenders (needs --profile)")
 ap.add_argument("--no-fetch", action="store_true")
 ap.add_argument("--no-dashboard", action="store_true")
 a = ap.parse_args()
+
+if a.rerun:
+    if not a.profile:
+        ap.error("--rerun needs --profile")
+    from tenderwatch import pipeline
+    pipeline.refilter()
+    pipeline.rerun(a.rerun, a.profile)
+    sys.exit()
 
 if not a.no_fetch:
     from tenderwatch import pipeline

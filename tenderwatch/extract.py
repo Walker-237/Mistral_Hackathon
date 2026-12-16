@@ -22,6 +22,7 @@ Réponds avec un objet JSON de cette forme exacte :
  },
  "required_documents": ["pièces à fournir par le candidat, telles qu'écrites dans l'avis"],
  "award_criteria": "critères d'attribution résumés ou null",
+ "conditions_deferred_to_rc": true si les conditions de participation (capacités, références, certifications) sont renvoyées au RC/DCE, sinon false,
  "notes": "ambiguïtés, informations renvoyées au RC/DCE"
 }"""
 

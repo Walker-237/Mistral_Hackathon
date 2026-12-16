@@ -5,12 +5,15 @@ from datetime import datetime, timedelta, timezone
 def prefilter(t: dict, profile: dict) -> str | None:
     """Return None if the tender passes, else a short rejection reason."""
     cfg = profile["prefilter"]
-    cpv = t.get("cpv") or ""
-    objet = (t.get("objet") or "").lower()
-    cpv_ok = any(cpv.startswith(p) for p in cfg["cpv_prefixes"])
-    kw_ok = any(k.lower() in objet for k in cfg["include_keywords"])
-    if not (cpv_ok or kw_ok):
-        return f"hors périmètre (CPV {cpv or '?'}, aucun mot-clé dans l'objet)"
+    # CPV code first; keywords in the object are only a fallback for notices without a code.
+    cpv = t.get("cpv")
+    if cpv:
+        if not any(cpv.startswith(p) for p in cfg["cpv_prefixes"]):
+            return f"hors périmètre (CPV {cpv})"
+    else:
+        objet = (t.get("objet") or "").lower()
+        if not any(k.lower() in objet for k in cfg["include_keywords"]):
+            return "hors périmètre (pas de CPV, aucun mot-clé dans l'objet)"
 
     if t.get("deadline"):
         try:

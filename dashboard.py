@@ -60,7 +60,7 @@ for r in done:
                    f"**Objet acheté** : {TYPES.get(r.get('purchase_type'), '?')}  \n"
                    f"**Confiance** : {LEVELS.get(r['confidence'], '?')}  \n[Avis BOAMP]({r['url']})")
         to_verify = json.loads(r.get("to_verify") or "[]")
-    if r["business_unit"]:
+        if r["business_unit"]:
             b.markdown(f"**Unité routée** : {r['business_unit']}")
         st.markdown("**Raisons**\n" + "\n".join(f"- {x}" for x in json.loads(r["reasons"] or "[]")))
         if to_verify:

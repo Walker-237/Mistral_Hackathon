@@ -13,5 +13,5 @@
     {"name": "BU Cloud & Infrastructure", "scope": "Migration cloud, hébergement, DevOps, infogérance cloud"},
     {"name": "BU Data & IA", "scope": "Data engineering, BI, IA générative, analytics"},
     {"name": "BU Cybersécurité", "scope": "Audit sécurité, conformité, pentest, RGPD"}],
-  "prefilter": {"cpv_prefixes": ["72", "48", "73"], "include_keywords": ["logiciel", "application", "informatique", "numérique", "cloud", "data", "site web", "cybersécurité", "intelligence artificielle", "développement"], "exclude_keywords": ["travaux", "nettoyage", "restauration"], "min_days_to_deadline": 5}
+  "prefilter": {"cpv_prefixes": ["72", "48", "73", "503"], "include_keywords": ["logiciel", "application", "informatique", "numérique", "cloud", "data", "site web", "cybersécurité", "intelligence artificielle", "développement"], "exclude_keywords": ["travaux", "nettoyage", "restauration"], "min_days_to_deadline": 5}
 }

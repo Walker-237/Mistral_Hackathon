@@ -32,7 +32,10 @@ st.title("TenderWatch : appels d'offres à traiter")
 # Demo mode: pre-computed results from a JSON file, no database and no API call.
 rows = live_rows()
 forced = str(secret("DEMO_MODE") or os.getenv("DEMO_MODE") or "") == "1"
-demo = DEMO_PATH.exists() and st.sidebar.toggle("Mode démo (résultats pré-calculés)", value=forced or not rows)
+if DEMO_PATH.exists() and (forced or not rows):
+    demo = True  # public deployment: no local database, the pre-computed file is the only source
+else:
+    demo = DEMO_PATH.exists() and st.sidebar.toggle("Mode démo (résultats pré-calculés)", value=False)
 if demo:
     rows = json.loads(DEMO_PATH.read_text(encoding="utf-8"))
     st.caption("Mode démo : résultats calculés à l'avance, aucun appel à l'API.")

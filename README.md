@@ -86,6 +86,7 @@ Three label sets, from one labeler, produced differently. They are not interchan
 | **Development v1** | Blind: the sheet showed the profile and the notice, no model output. Done quickly, reasons mostly generic. | 50 (13 / 37) |
 | **Development v2** | The same labeler **revised v1 after seeing the agent's disagreements**: 9 of the 13 GO labels were reversed to no-go. Not independent of the agent. | 50 (4 / 46) |
 | **Hold-out** | Blind, on 20 new pairs, before any agent output. The agent, rules and prompt were frozen. **The only clean test.** | 20 (8 / 12) |
+| **Hold-out, rater 2** | _Pending: a second, independent labeler on the same 20 pairs, with a written reason for each label._ | 20 (pending) |
 
 **Agreement with the labels**
 
@@ -94,6 +95,7 @@ Three label sets, from one labeler, produced differently. They are not interchan
 | Development v1 | 74% (37/50) | 28% (14/50) | 74% (37/50) |
 | Development v2 | 92% (46/50) | 30% (15/50) | 92% (46/50) |
 | **Hold-out** | **60% (12/20)** | **55% (11/20)** | **50% (10/20)** |
+| Hold-out, rater 2 | _pending_ | _pending_ | _pending_ |
 
 The agent before the error analysis scored 58% on v1 and 76% on v2. The development scores come from a system tuned on
 that same set; they show the effect of the fixes, not expected accuracy.
@@ -105,6 +107,7 @@ that same set; they show the effect of the fixes, not expected accuracy.
 | Development v1 | 39, 21%, 62% (8 of 13) | 4, 50%, 15% (2 of 13) |
 | Development v2 | 39, 10%, 100% (4 of 4) | 4, 50%, 50% (2 of 4) |
 | **Hold-out** | 15, 47%, 88% (7 of 8) | 6, 33%, 25% (2 of 8) |
+| Hold-out, rater 2 | _pending_ | _pending_ |
 
 **Reading these honestly**
 - **The agent is conservative.** It says "go" on 4 of 50 and 6 of 20 tenders, where the keyword alert says "go" on 39 of 50
@@ -163,6 +166,7 @@ python run.py eval --labels data/holdout_labels.csv --tenders data/holdout_tende
 ```
 
 ### Public demo (Streamlit Community Cloud)
-1. `python run.py` then `python run.py export-demo`, and commit `data/demo_results.json`.
-2. Create an app from the repo with `dashboard.py` as entry point.
-3. In the app secrets, set `DEMO_MODE = "1"` (see `.streamlit/secrets.toml.example`). No API key is needed.
+The demo reads `data/demo_results.json` (real pipeline output saved with `python run.py export-demo`) and never calls Mistral.
+It holds 85 decisions on 562 notices published 13-16 December 2026 (20 GO). These are raw agent outputs: they are **not** part of the evaluation and have not been reviewed by hand.
+1. New app from the GitHub repo: branch `main`, main file `dashboard.py`, Python 3.12 (Advanced settings).
+2. In the app's Secrets, set `DEMO_MODE = "1"` (see `.streamlit/secrets.toml.example`). No API key is needed.

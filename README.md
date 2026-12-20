@@ -35,6 +35,7 @@ flowchart LR
 | `tenderwatch/` | ingestion, pre-filter, extraction, decision, keyword baseline, Mistral client, storage |
 | `data/profiles/` | 5 fictional SMEs: IT services, construction, cleaning, training/consulting, catering |
 | `eval/` | blind labeling sheet builder and evaluation script |
+| `web/` | static Next.js front end on the pre-computed results (deploys on Vercel) |
 
 Mistral calls are sequential and throttled, with backoff on rate limits; token usage and estimated cost are logged per run.
 
@@ -165,8 +166,13 @@ python run.py eval --labels data/holdout_labels.csv --tenders data/holdout_tende
 # second labeler: data/holdout_labeling_sheet_rater2.html -> data/holdout_labels_rater2.csv, then pass both files to --labels
 ```
 
+### Web front end (Next.js, static)
+`web/` holds a separate static site (Next.js + Tailwind) that reads the same pre-computed results: an overview, one page
+per company with a tender detail panel, and the evaluation tables. It makes no API calls and deploys on Vercel with
+Root Directory `web`. See `web/README.md`.
+
 ### Public demo (Streamlit Community Cloud)
 The demo reads `data/demo_results.json` (real pipeline output saved with `python run.py export-demo`) and never calls Mistral.
-It holds 85 decisions on 562 notices published 13-16 December 2026 (20 GO). These are raw agent outputs: they are **not** part of the evaluation and have not been reviewed by hand.
+It holds 85 decisions on 562 notices published 13-16 December 2026 (19 GO). These are raw agent outputs: they are **not** part of the evaluation and have not been reviewed by hand.
 1. New app from the GitHub repo: branch `main`, main file `dashboard.py`, Python 3.12 (Advanced settings).
 2. In the app's Secrets, set `DEMO_MODE = "1"` (see `.streamlit/secrets.toml.example`). No API key is needed.

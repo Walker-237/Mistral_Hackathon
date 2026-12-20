@@ -1,6 +1,8 @@
 """Cheap, deterministic pre-filter (per profile): no LLM call is spent on obviously irrelevant notices."""
 from datetime import datetime, timedelta, timezone
 
+from . import rules
+
 
 def prefilter(t: dict, profile: dict) -> str | None:
     """Return None if the tender passes, else a short rejection reason."""
@@ -25,8 +27,4 @@ def prefilter(t: dict, profile: dict) -> str | None:
         except ValueError:
             pass
 
-    regions = profile.get("regions") or []
-    depts = [d for d in (t.get("dept") or "").split(",") if d]
-    if regions and depts and not profile.get("remote_ok") and not any(d in regions for d in depts):
-        return f"hors zone géographique ({t['dept']})"
-    return None
+    return rules.region_rule(t, profile)

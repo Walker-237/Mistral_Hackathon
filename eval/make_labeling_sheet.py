@@ -1,9 +1,10 @@
-"""Build the blind labeling material from data/eval_pairs.json + data/eval_tenders.json.
+"""Build the blind labeling material (default: data/eval_pairs.json + data/eval_tenders.json).
 
 Writes data/labeling_sheet.html (click go / no-go, type a reason, download labels.csv) and
 data/labels_template.csv. No agent or model output is used: tender facts are read straight from the notice.
-Usage: python -m eval.make_labeling_sheet
+Usage: python -m eval.make_labeling_sheet [--pairs P --tenders T --sheet S --template C --name NAME]
 """
+import argparse
 import csv
 import html
 import json
@@ -14,6 +15,8 @@ from tenderwatch.config import EVAL_TENDERS, LABELS_TEMPLATE, ROOT, load_profile
 
 PAIRS = ROOT / "data" / "eval_pairs.json"
 SHEET = ROOT / "data" / "labeling_sheet.html"
+HINT = ("Décidez d'après le profil à gauche : services, « Ne fait pas », certifications, zone, montant max. "
+        "Répondez comme si la date limite n'était pas dépassée.")
 REQUIREMENT = re.compile(r"(?i)capacite|selectioncriteria|qualification|qualibat|certif|habilitation|chiffre d.affaires|"
                          r"r[ée]f[ée]rences?\b|\bHDS\b|\bISO ?\d|agr[ée]ment")
 NOISE = re.compile(r"(?i)URI|DocumentReference|Appeal|PostalAddress|listName|TypeCode|recours|tribunal")
@@ -86,11 +89,11 @@ PAGE = """<!doctype html><html lang="fr"><meta charset="utf-8"><title>Labeling 5
 .profile{position:sticky;top:60px;max-height:85vh;overflow:auto}pre{white-space:pre-wrap;font-size:12px}
 .answer{border-top:1px solid #ddd;padding-top:10px}.answer label{margin-right:16px;font-weight:600}.reason{width:60%}
 #bar{position:sticky;top:0;background:#222;color:#fff;padding:10px;border-radius:6px;z-index:1}</style>
-<div id="bar"><span id="count"></span> <button onclick="save()">Télécharger labels.csv</button>
-&nbsp;Répondez comme si la date limite n'était pas dépassée.</div>
+<div id="bar"><span id="count"></span> <button onclick="save()">Télécharger __FILE__</button>
+&nbsp;__HINT__</div>
 __BODY__
 <script>
-const STORE="tw-labels", pairs=[...document.querySelectorAll(".pair")];
+const STORE="__STORE__", pairs=[...document.querySelectorAll(".pair")];
 let data={}; try{data=JSON.parse(localStorage.getItem(STORE))||{}}catch(e){}
 const count=()=>document.getElementById("count").textContent=pairs.filter(p=>data[p.dataset.key]?.label).length+" / "+pairs.length+" labellisés.";
 pairs.forEach(p=>{const k=p.dataset.key, r=p.querySelector(".reason"), d=data[k]||{};
@@ -102,14 +105,21 @@ function save(){const q=s=>'"'+String(s).replace(/"/g,'""')+'"';
  const rows=["profile_id,idweb,label,reason",...pairs.map(p=>{const k=p.dataset.key,d=data[k]||{};
   return [...k.split("|"),d.label||"",q(d.reason||"")].join(",")})];
  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\\ufeff"+rows.join("\\r\\n")],{type:"text/csv"}));
- a.download="labels.csv";a.click();}
+ a.download="__FILE__";a.click();}
 </script></html>"""
 
 
 def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--pairs", default=str(PAIRS))
+    ap.add_argument("--tenders", default=str(EVAL_TENDERS))
+    ap.add_argument("--sheet", default=str(SHEET))
+    ap.add_argument("--template", default=str(LABELS_TEMPLATE))
+    ap.add_argument("--name", default="labels", help="name of the CSV the sheet downloads (without .csv)")
+    a = ap.parse_args()
     profiles = load_profiles()
-    records = {r["idweb"]: r for r in boamp.load_file(EVAL_TENDERS)}
-    pairs = json.loads(PAIRS.read_text())
+    records = {r["idweb"]: r for r in boamp.load_file(a.tenders)}
+    pairs = json.loads(open(a.pairs, encoding="utf-8").read())
     body, rows, n = [], [], 0
     for pid, prof in profiles.items():
         cards = []
@@ -119,12 +129,14 @@ def main():
             cards.append(tender_card(n, pid, f))
             rows.append([pid, idweb, "", "", f["objet"], f["buyer"], f["dept"], f["deadline"], f["url"]])
         body.append(f'<div class="group"><div>{profile_card(prof)}</div><div>{"".join(cards)}</div></div>')
-    SHEET.write_text(PAGE.replace("__BODY__", "".join(body)), encoding="utf-8")
-    with open(LABELS_TEMPLATE, "w", newline="", encoding="utf-8-sig") as fh:
+    page = (PAGE.replace("__BODY__", "".join(body)).replace("__HINT__", HINT)
+            .replace("__STORE__", f"tw-{a.name}").replace("__FILE__", f"{a.name}.csv"))
+    open(a.sheet, "w", encoding="utf-8").write(page)
+    with open(a.template, "w", newline="", encoding="utf-8-sig") as fh:
         w = csv.writer(fh)
         w.writerow(["profile_id", "idweb", "label", "reason", "objet", "buyer", "dept", "deadline", "url"])
         w.writerows(rows)
-    print(f"{n} pairs -> {SHEET} and {LABELS_TEMPLATE}")
+    print(f"{n} pairs -> {a.sheet} and {a.template}")
 
 
 if __name__ == "__main__":

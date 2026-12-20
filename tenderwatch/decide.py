@@ -3,6 +3,7 @@ import json
 import re
 import unicodedata
 
+from . import rules
 from .llm import chat_json
 
 THIN_NOTICE_CHARS = 2500
@@ -80,15 +81,34 @@ def confidence_level(model_value, extraction: dict, notice: str) -> str:
     return value if value in CONFIDENCE else "low"
 
 
+def rule_result(reason: str, confidence: str, to_verify=()) -> dict:
+    return {"decision": "no-go", "decided_by": "rule", "purchase_type": None, "confidence": confidence,
+            "reasons": [f"{reason} [règle déterministe, appliquée avant le LLM]"], "to_verify": list(to_verify),
+            "business_unit": None, "checklist": []}
+
+
+def analyze(tender: dict, profile: dict, get_extraction) -> dict:
+    """Full decision for one (tender, profile): region rule, extraction, amount rule, then the LLM."""
+    reason = rules.region_rule(tender, profile)
+    if reason:
+        return rule_result(reason, "medium")  # BOAMP department codes are publication codes: not always the work site
+    return decide(get_extraction(), profile, tender)
+
+
 def decide(extraction: dict, profile: dict, tender: dict) -> dict:
     p = {k: v for k, v in profile.items() if k != "prefilter"}
     notice = tender.get("text") or ""
+    kind, note = rules.amount_rule(extraction, profile)
+    if kind == "block":
+        return rule_result(note, "high", [RC_CHECK] if extraction.get("conditions_deferred_to_rc") else [])
     user = (
         f"PROFIL ENTREPRISE:\n{json.dumps(p, ensure_ascii=False, indent=1)}\n\n"
+        f"CODES DÉPARTEMENT DE L'AVIS (BOAMP) : {tender.get('dept') or 'inconnus'}\n\n"
         f"AVIS EXTRAIT:\n{json.dumps(extraction, ensure_ascii=False, indent=1)}\n\n"
         f"TEXTE DE L'AVIS:\n{notice[:NOTICE_CHARS]}"
     )
     out = chat_json(SYSTEM, user)
+    out["decided_by"] = "llm"
     out["decision"] = "go" if str(out.get("decision", "")).lower().replace("_", "-") == "go" else "no-go"
     if out.get("purchase_type") not in PURCHASE_TYPES:
         out["purchase_type"] = None
@@ -96,6 +116,8 @@ def decide(extraction: dict, profile: dict, tender: dict) -> dict:
     out["to_verify"] = out.get("to_verify") or []
     if extraction.get("conditions_deferred_to_rc") and not out["to_verify"]:
         out["to_verify"] = [RC_CHECK]  # guaranteed by code, not left to the model
+    if kind == "verify":
+        out["to_verify"].append(note)
     out["confidence"] = confidence_level(out.get("confidence"), extraction, notice)
     if out["decision"] == "no-go":
         out["business_unit"], out["checklist"] = None, []

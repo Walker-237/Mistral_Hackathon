@@ -7,7 +7,7 @@ from . import boamp, llm
 from .baseline import baseline
 from .config import DEMO_PATH, EVAL_TENDERS, LABELS_PATH, load_profiles
 from .db import QUERY, connect, dumps, upsert_tender
-from .decide import decide
+from .decide import analyze
 from .extract import extract
 from .prefilter import prefilter
 
@@ -32,7 +32,7 @@ def process(con, t, profile, log=print, use_prefilter=True):
             "VALUES (?,?,?,?,?,?)", (t["idweb"], pid, "filtered", reason, "no-go", base))
         return
     try:
-        res = decide(get_extraction(con, t), profile, dict(t))
+        res = analyze(dict(t), profile, lambda: get_extraction(con, t))
         con.execute(
             "INSERT OR REPLACE INTO decisions (idweb, profile_id, status, decision, confidence, reasons, "
             "business_unit, checklist, baseline_decision, purchase_type, to_verify) VALUES (?,?,?,?,?,?,?,?,?,?,?)",

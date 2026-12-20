@@ -44,3 +44,37 @@ Confusion matrix, current agent (rows = your label)
 - **nuageo** `26-120434` Maintenance du parc de dosimètres, bornes de lecture et licences informatiques APVL: label **no-go** (No since we do not cover this area +  the amount is not estimated), agent **go** [llm, low confidence]: L'objet principal est une prestation de maintenance (bornes de lecture, licences, dosimètres), ce qui correspond aux services proposés par l'entreprise. [avis : « Maintenance du parc de dosimètres, bornes de lecture et licences informatiques APVL »] | L'avis précise que le marché est de type 'services' (ProcurementProject.ProcurementTypeCode: services). [avis : « ProcurementProject.ProcurementTypeCode: services »] |  | to verify: Exigences détaillées de capacités, références et certifications dans le RC/DCE | Pièces spécifiques demandées (au-delà des documents standard) | Critères d'attr
 - **nuageo** `26-119325` 26 014 Réalisation d'études géotechniques: label **go** (I think we should go for this even though the amount is not done  ), agent **no-go** [llm, low confidence]: Objet principal du marché : études géotechniques, hors services proposés par l'entreprise [avis : « natureMarche.description: Réalisation d'études géotechniques »] | L'entreprise n'inclut pas les études géotechniques dans ses services proposés [profil : « "services": ["Développement web et mobile sur mesure", "Migration et infogérance cloud (AWS, Azure)", "Data engineering et BI", "IA générative et chatbots", "TMA",  | to verify: Conditions de participation (capacités, références, certifications) : à lire dans le RC/DCE | Montant estimé non indiqué : vérifier qu'il reste sous le plafond 
 - **proprete** `26-120983` 353_2026 « Bionettoyage de l’extension de la Tourmaline »: label **go** (Because of the areas and other criterias are fulfilled ), agent **no-go** [llm, low confidence]: Objet du marché : bionettoyage (nettoyage en milieu hospitalier / salles blanches) non couvert par les services de l'entreprise [profil : « "excluded_services": ["Bio-nettoyage hospitalier / salles blanches"] »] | Secteur de l'acheteur : santé, non couvert par les services de l'entreprise [profil : « "sector": "Nettoyage et services généraux" »] | L'avis précise que l'objet est un service de bionettoyage, incompatibl | to verify: Exigences détaillées dans le RC/DCE (certifications, références, capacités techniques spécifiques) | Montant estimé non indiqué : vérifier qu'il reste sous le p
+
+## Labels: labels_v2 (4 go / 46 no-go)
+
+Agreement with your labels
+
+| system                      | ALL         | BatiRénov Rhône   | Formaplus Conseil   | Nuagéo Digital   | Atlantique Propreté Services   | Saveurs du Terroir Restauration   |
+|:----------------------------|:------------|:------------------|:--------------------|:-----------------|:-------------------------------|:----------------------------------|
+| Always no-go                | 46/50 (92%) | 9/10 (90%)        | 9/10 (90%)          | 9/10 (90%)       | 10/10 (100%)                   | 9/10 (90%)                        |
+| Keyword baseline            | 15/50 (30%) | 4/10 (40%)        | 4/10 (40%)          | 3/10 (30%)       | 2/10 (20%)                     | 2/10 (20%)                        |
+| Agent, original run         | 38/50 (76%) | 9/10 (90%)        | 8/10 (80%)          | 8/10 (80%)       | 5/10 (50%)                     | 8/10 (80%)                        |
+| Agent, after error analysis | 46/50 (92%) | 9/10 (90%)        | 9/10 (90%)          | 8/10 (80%)       | 10/10 (100%)                   | 10/10 (100%)                      |
+
+Go answers
+
+| system                      | go precision   | go recall   |   go answers |
+|:----------------------------|:---------------|:------------|-------------:|
+| Always no-go                | n/a            | 0%          |            0 |
+| Keyword baseline            | 10%            | 100%        |           39 |
+| Agent, original run         | 17%            | 50%         |           12 |
+| Agent, after error analysis | 50%            | 50%         |            4 |
+
+Confusion matrix, current agent (rows = your label)
+
+| label   |   go |   no-go |
+|:--------|-----:|--------:|
+| go      |    2 |       2 |
+| no-go   |    2 |      44 |
+
+### Disagreements with labels_v2 (4)
+
+- **batirenov** `26-114611` Mise en accessibilité lycée Edouard Herriot (38) - Marché de travaux - Relance Lot 3 - Plâ: label **go** (Even though the estimated amount is not seen, it can help), agent **no-go** [llm, low confidence]: Certification Qualibat 4112, 4132, 4312, 4322 ou 6311 exigée non détenue par l'entreprise [avis : « Qualifications Qualibat 4112, 4132, 4312, 4322, 6311 ou références équivalentes. »] | Certification Qualibat 4112, 4132, 4312, 4322 ou 6311 exigée non détenue par l'entreprise [profil : « certifications: ["Qualibat 2111 (peinture)", "Qualibat 5112 (plâtrerie)", "RGE", "MASE"] »] | to verify: Conditions de participation (capacités, références, certifications) : à lire dans le RC/DCE | Montant estimé non indiqué : vérifier qu'il reste sous le plafond 
+- **formaplus** `26-118406` M2026-19-M-S Marché d'accompagnement managérial et formation RPS pour les établissements d: label **no-go** (The amount is above our max amount), agent **go** [llm, low confidence]: L'objet principal est un service d'accompagnement managérial et de formation, aligné avec les services proposés par l'entreprise (management, accompagnement au changement, coaching, formation). [avis : « Le présent marché a pour objet de développer et sécuriser les pratiques et compétences managériales à travers un accompagnement des directeurs et managers des établissements sanitaires et médico-sociaux des UGECAM Ce | to verify: Exigences détaillées dans le RC/DCE (capacités, références, certifications spécifiques non listées dans l'avis). | Pièces administratives à fournir (DC1/DC2 ou 
+- **nuageo** `26-119457` Concession de service concernant l'exploitation, le développement et la commercialisation : label **go** (I would go even though the estimated amount is not shared.), agent **no-go** [llm, low confidence]: L'objet du marché est une concession de service pour l'exploitation, le développement et la commercialisation d'un tournoi sportif, ce qui ne correspond pas aux services proposés par l'entreprise (développement applicatif, cloud, data, IA). [avis : « Concession de service concernant l'exploitation, le développement et la commercialisation du tournoi international de Padel de Saint-Étienne Métropole »] | L'entreprise  | to verify: Conditions de participation (capacités, références, certifications) : à lire dans le RC/DCE | Montant estimé non indiqué : vérifier qu'il reste sous le plafond 
+- **nuageo** `26-120434` Maintenance du parc de dosimètres, bornes de lecture et licences informatiques APVL: label **no-go** (No since we do not cover this area +  the amount is not estimated), agent **go** [llm, low confidence]: L'objet principal est une prestation de maintenance (bornes de lecture, licences, dosimètres), ce qui correspond aux services proposés par l'entreprise. [avis : « Maintenance du parc de dosimètres, bornes de lecture et licences informatiques APVL »] | L'avis précise que le marché est de type 'services' (ProcurementProject.ProcurementTypeCode: services). [avis : « ProcurementProject.ProcurementTypeCode: services »] |  | to verify: Exigences détaillées de capacités, références et certifications dans le RC/DCE | Pièces spécifiques demandées (au-delà des documents standard) | Critères d'attr

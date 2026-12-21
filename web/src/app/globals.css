@@ -1,19 +1,18 @@
 @import "tailwindcss";
 
 @theme {
-  --color-bg: #f6f7fb;
-  --color-ink: #151a2d;
-  --color-muted: #697086;
-  --color-line: #e6e9f2;
-  --color-accent: #3556d8;
-  --color-accent-soft: #edf1ff;
-  --color-go: #0f8a5f;
-  --color-go-soft: #e6f6ee;
-  --color-stop: #c4364b;
-  --color-stop-soft: #fdecef;
-  --color-warn: #a96400;
-  --color-warn-soft: #fff5e0;
-  --font-sans: var(--font-geist-sans), system-ui, sans-serif;
+  --color-page: #f2f2f4;
+  --color-line: #ececee;
+  --color-ink: #0d0d0d;
+  --color-muted: #6e6e80;
+  --color-go-bg: #e7f4ec;
+  --color-go-fg: #166534;
+  --color-warn-bg: #fef3e2;
+  --color-warn-fg: #8a5a12;
+  --color-nogo-bg: #f0f0f0;
+  --color-nogo-fg: #5d5d6b;
+  --color-urgent: #b42318;
+  --font-sans: var(--font-inter), system-ui, sans-serif;
 }
 
 :root {
@@ -21,14 +20,80 @@
 }
 
 body {
-  background: var(--color-bg);
+  background: var(--color-page);
   color: var(--color-ink);
   font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
 }
 
 .card {
   background: #fff;
   border: 1px solid var(--color-line);
-  border-radius: 1.25rem;
-  box-shadow: 0 1px 2px rgb(21 26 45 / 0.04), 0 8px 24px -12px rgb(21 26 45 / 0.08);
+  border-radius: 20px;
 }
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 999px;
+  background: var(--color-ink);
+  color: #fff;
+  padding: 0.6rem 1.15rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  transition: opacity 0.15s, transform 0.15s;
+}
+.btn:hover { opacity: 0.85; }
+.btn:disabled { opacity: 0.35; cursor: not-allowed; }
+.btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border-radius: 999px;
+  border: 1px solid var(--color-line);
+  background: #fff;
+  padding: 0.5rem 1rem;
+  font-size: 0.875rem;
+  transition: background 0.15s;
+}
+.btn-ghost:hover { background: #f7f7f8; }
+
+input[type="text"], input[type="number"], input[type="date"], textarea {
+  width: 100%;
+  border: 1px solid var(--color-line);
+  background: #fff;
+  border-radius: 14px;
+  padding: 0.75rem 1rem;
+  font-size: 1rem;
+  outline: none;
+  transition: border-color 0.15s;
+}
+input:focus, textarea:focus { border-color: #b9b9c3; }
+
+/* Veille's presence: a soft green orb that breathes. */
+.orb {
+  border-radius: 999px;
+  background:
+    radial-gradient(circle at 32% 28%, rgb(255 255 255 / 0.9) 0, rgb(255 255 255 / 0) 34%),
+    radial-gradient(circle at 50% 55%, #6fdc8c 0%, #2fae5e 55%, #1b7d44 100%);
+  box-shadow: 0 0 0 8px rgb(47 174 94 / 0.08), 0 0 0 18px rgb(47 174 94 / 0.045), 0 16px 40px -8px rgb(47 174 94 / 0.45);
+  animation: breathe 5s ease-in-out infinite;
+}
+@keyframes breathe {
+  0%, 100% { transform: scale(1); filter: saturate(1); }
+  50% { transform: scale(1.06); filter: saturate(1.15); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .orb { animation: none; }
+  * { transition-duration: 0.01ms !important; }
+}
+
+@keyframes slide-in { from { transform: translateX(32px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes rise { from { transform: translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
+.drawer { animation: slide-in 0.22s ease-out; }
+.fade { animation: fade-in 0.2s ease-out; }
+.rise { animation: rise 0.3s ease-out; }
+@media (prefers-reduced-motion: reduce) { .drawer, .fade, .rise { animation: none; } }

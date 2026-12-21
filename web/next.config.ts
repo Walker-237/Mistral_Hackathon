@@ -1,9 +1,7 @@
 import type { NextConfig } from "next";
 
-// Fully static site: every page is rendered at build time from data/ (no server, no API calls).
+// Server-rendered (one API route, /api/ask, needs a server). Everything else reads data/ at build time.
 const nextConfig: NextConfig = {
-  output: "export",
-  trailingSlash: true, // /company/x/index.html: works on any static host
   turbopack: {
     rules: {
       "*.css": {

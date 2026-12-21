@@ -8,14 +8,16 @@ export type Profile = {
   max_contract_eur: number;
   regions: string[];
   remote_ok: boolean;
+  references_by_sector: Record<string, number>;
   certifications: string[];
   not_certified: string[];
   services: string[];
   excluded_services: string[];
   business_units: { name: string; scope: string }[];
+  custom?: boolean;
 };
 
-/** One row of data/demo_results.json: a (tender, company) decision, as exported by `run.py export-demo`. */
+/** One row of data/demo_results.json, as exported by `run.py export-demo`. */
 export type RawRow = {
   profile_id: string;
   status: "processed" | "filtered" | "error";
@@ -42,29 +44,21 @@ export type Reason = {
   unverified: boolean;
 };
 
-export type Extraction = {
-  object?: string | null;
-  location?: string | null;
-  contract_duration?: string | null;
-  award_criteria?: string | null;
-  notes?: string | null;
-  lots?: { number?: string; title?: string; estimated_value_eur?: number | null }[];
-  requirements?: {
-    certifications?: string[] | null;
-    min_annual_revenue_eur?: number | null;
-    references?: { sector?: string | null; count?: number | null; max_age_years?: number | null; description?: string | null }[];
-    other?: string[] | null;
-  };
-};
+/** go = recommended; verify = recommended but amount unknown or a quote could not be verified; nogo = rejected. */
+export type Status = "go" | "verify" | "nogo";
 
 export type Tender = {
+  key: string;
   id: string;
+  profileId: string;
   title: string;
   buyer: string;
   dept: string;
   deadline: string | null;
   url: string | null;
   decision: "go" | "no-go";
+  status: Status;
+  statusWhy: string | null;
   confidence: "high" | "medium" | "low";
   decidedBy: "rule" | "llm";
   purchaseType: string | null;
@@ -73,8 +67,28 @@ export type Tender = {
   businessUnit: string | null;
   checklist: string[];
   amountEur: number | null;
-  extraction: Extraction | null;
+  location: string | null;
+  duration: string | null;
   keywordMatch: boolean;
+};
+
+export type CompanyStats = {
+  scanned: number;
+  prefiltered: number;
+  analysed: number;
+  keywordMatches: number;
+  go: number;
+  verify: number;
+  noGo: number;
+  byRule: number;
+};
+
+/** What the client needs: no raw extractions, no evaluation tables. */
+export type Dataset = {
+  profiles: Profile[];
+  tenders: Tender[];
+  stats: Record<string, CompanyStats>;
+  refDate: string;
 };
 
 export type EvalSystem = {
@@ -96,13 +110,6 @@ export type EvalSet = {
   systems: EvalSystem[];
 };
 
-export type CompanyStats = {
-  scanned: number;
-  prefiltered: number;
-  analysed: number;
-  keywordMatches: number;
-  go: number;
-  noGo: number;
-  byRule: number;
-  lowConfidence: number;
-};
+export type DocKey = "kbis" | "urssaf" | "fiscale" | "rc" | "references";
+export type DocState = { have: boolean; validity?: string };
+export type Docs = Record<DocKey, DocState>;

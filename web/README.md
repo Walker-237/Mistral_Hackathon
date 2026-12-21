@@ -1,34 +1,36 @@
-# TenderWatch web front end
+# Veille, the TenderWatch front end
 
-A static Next.js + Tailwind site that shows the agent's pre-computed decisions: overview, one page per company
-(tender list with a detail panel: reasons with quotes, to-verify list, document checklist, business unit) and the
-evaluation results. It makes **no API calls**: every page is generated at build time from JSON files.
+Next.js (App Router) + Tailwind + lucide-react, French UI. A morning-briefing view of the agent's pre-computed decisions.
+Pages: `/bienvenue` (onboarding), `/` (Aujourd'hui), `/avis`, `/entreprise`, `/evaluation`. The tender file is a slide-in drawer.
 
 ## Data
 | File | Source |
 |---|---|
 | `data/demo_results.json` | copy of `../data/demo_results.json` (`python run.py export-demo` in the repo root) |
-| `data/meta.json` | company profiles, keyword-baseline answers and the evaluation tables, computed by `scripts/export_web_data.py` from `data/tenders.db`, the labels and `eval/results_*.csv` |
+| `data/meta.json` | company profiles (from `data/profiles/`), keyword-baseline answers, evaluation tables, computed by `scripts/export_web_data.py` |
 
-Both are committed, so the site builds without Python or the database. To refresh them after a new pipeline run:
+Both are committed, so the site builds without Python or the database. To refresh them:
 
 ```bash
 python run.py export-demo            # repo root
 python web/scripts/export_web_data.py
 ```
 
+Status shown in the UI: **GO** = recommended; **À vérifier** = recommended but the amount is not stated or a quote could not be verified in the notice; **NO-GO** = rejected. The "today" of the demo is the last publication date in the data.
+
 ## Run locally
 ```bash
 cd web
+cp .env.example .env.local    # optional: add MISTRAL_API_KEY for the chat
 npm install
-npm run dev        # http://localhost:3000
-npm run build      # static site in web/out
+npm run dev                   # http://localhost:3000
 ```
 
-## Deploy on Vercel
-1. Vercel dashboard, **Add New, Project**, import the GitHub repo.
-2. **Root Directory**: `web`. Framework preset: Next.js (detected). No environment variable is needed.
-3. Deploy. The site is a static export (`output: "export"`), so it also works on any static host.
+## Chat: `/api/ask`
+Server-side only. Context = the selected company profile + its decisions from `demo_results.json` + the documents the visitor ticked.
+Model `mistral-small-latest`, 350 tokens max, 10 requests/minute/IP (in memory, so per server instance). No `MISTRAL_API_KEY`: the route answers "chat indisponible en démo".
 
-Notes: links are plain anchors on purpose (each page is a complete HTML file), and `trailingSlash` is on, so
-`/company/nuageo/` is served from `company/nuageo/index.html` on any host.
+## Deploy on Vercel
+1. Add New, Project, import the GitHub repo.
+2. **Root Directory**: `web`.
+3. Environment variable `MISTRAL_API_KEY` (optional; only the chat needs it). Deploy.

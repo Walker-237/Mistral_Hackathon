@@ -35,7 +35,7 @@ flowchart LR
 | `tenderwatch/` | ingestion, pre-filter, extraction, decision, keyword baseline, Mistral client, storage |
 | `data/profiles/` | 5 fictional SMEs: IT services, construction, cleaning, training/consulting, catering |
 | `eval/` | blind labeling sheet builder and evaluation script |
-| `web/` | static Next.js front end on the pre-computed results (deploys on Vercel) |
+| `web/` | "Veille": Next.js front end, a morning briefing on the pre-computed results (deploys on Vercel) |
 
 Mistral calls are sequential and throttled, with backoff on rate limits; token usage and estimated cost are logged per run.
 
@@ -166,10 +166,18 @@ python run.py eval --labels data/holdout_labels.csv --tenders data/holdout_tende
 # second labeler: data/holdout_labeling_sheet_rater2.html -> data/holdout_labels_rater2.csv, then pass both files to --labels
 ```
 
-### Web front end (Next.js, static)
-`web/` holds a separate static site (Next.js + Tailwind) that reads the same pre-computed results: an overview, one page
-per company with a tender detail panel, and the evaluation tables. It makes no API calls and deploys on Vercel with
-Root Directory `web`. See `web/README.md`.
+### Front end ("Veille", Next.js)
+`web/` is a separate Next.js + Tailwind app in French, built as a morning briefing rather than a dashboard: an onboarding
+conversation (`/bienvenue`), "Aujourd'hui" (one card per recommended tender, deadlines, things to verify), a slide-in
+tender file with quoted evidence and a document checklist, "Tous les avis", "Mon entreprise" and "Évaluation".
+It reads the same pre-computed results as the Streamlit demo; the Python agent is untouched.
+
+- **Run**: `cd web && npm install && npm run dev` (http://localhost:3000).
+- **Chat ("Demandez à Veille")**: the only server code, `/api/ask`, calls Mistral (`mistral-small-latest`) with the selected company and its decisions as context. Set `MISTRAL_API_KEY` in `web/.env.local` (see `web/.env.example`); the key stays on the server. Without it the chat answers "indisponible en démo". 10 requests per minute per IP, 350 output tokens max.
+- **Deploy on Vercel**: import the repo, **Root Directory** `web`, add the env var `MISTRAL_API_KEY` (optional), deploy.
+- **Demo limits**: the 5 companies are fictional; a company created in the onboarding stays in the visitor's browser and has no analysed tenders (the agent is not run from the site). The example documents on the demo companies are invented.
+
+See `web/README.md` for the data files.
 
 ### Public demo (Streamlit Community Cloud)
 The demo reads `data/demo_results.json` (real pipeline output saved with `python run.py export-demo`) and never calls Mistral.

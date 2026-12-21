@@ -15,7 +15,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "web" / "data"
 PROFILE_KEYS = ["id", "name", "sector", "description", "team_size", "revenue_eur", "max_contract_eur", "regions",
-                "remote_ok", "certifications", "not_certified", "services", "excluded_services", "business_units"]
+                "remote_ok", "references_by_sector", "certifications", "not_certified", "services", "excluded_services", "business_units"]
 
 
 def read_csv(path):

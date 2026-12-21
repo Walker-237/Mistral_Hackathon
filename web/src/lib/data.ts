@@ -1,12 +1,12 @@
+// Server only: reads the JSON at build/request time so the 2 MB export never reaches the browser.
 import demo from "../../data/demo_results.json";
 import meta from "../../data/meta.json";
-import type { CompanyStats, EvalSet, Extraction, RawRow, Reason, Tender, Profile } from "./types";
+import type { CompanyStats, Dataset, EvalSet, RawRow, Reason, Status, Tender, Profile } from "./types";
 
 const rows = demo as unknown as RawRow[];
-const profiles = meta.profiles as unknown as Profile[];
 const baseline = meta.baseline as unknown as Record<string, Record<string, string>>;
-
 export const evaluation = meta.evaluation as unknown as EvalSet[];
+export const profiles = meta.profiles as unknown as Profile[];
 
 const QUOTED = /^([\s\S]*?) \[(avis|profil) : « ([\s\S]*) »\](\s*⚠[^\n]*)?$/;
 const RULE = /\s*\[règle déterministe[^\]]*\]/;
@@ -20,19 +20,29 @@ export function parseReason(raw: string): Reason {
 }
 
 const list = (s: string | null): string[] => (s ? (JSON.parse(s) as string[]) : []);
+const cut = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1).trimEnd() + "…" : s);
 
 function toTender(r: RawRow): Tender {
-  const extraction = r.extraction ? (JSON.parse(r.extraction) as Extraction & { estimated_value_eur?: number | null }) : null;
+  const ex = r.extraction ? (JSON.parse(r.extraction) as { object?: string | null; location?: string | null; contract_duration?: string | null; estimated_value_eur?: number | null }) : null;
   const reasons = list(r.reasons).map(parseReason);
-  const amount = extraction?.estimated_value_eur;
+  const amount = typeof ex?.estimated_value_eur === "number" && ex.estimated_value_eur > 0 ? ex.estimated_value_eur : null;
+  const go = r.decision === "go";
+  const why: string[] = [];
+  if (go && amount === null) why.push("montant non indiqué dans l’avis");
+  if (go && reasons.some((x) => x.unverified)) why.push("une citation n’a pas pu être retrouvée dans l’avis");
+  const status: Status = !go ? "nogo" : why.length ? "verify" : "go";
   return {
+    key: `${r.profile_id}:${r.idweb}`,
     id: r.idweb,
-    title: r.objet ?? "(no title)",
-    buyer: r.buyer ?? "Unknown buyer",
+    profileId: r.profile_id,
+    title: cut((ex?.object || r.objet || "(sans titre)").replace(/\s+/g, " "), 170),
+    buyer: r.buyer ?? "Acheteur inconnu",
     dept: r.dept ?? "",
     deadline: r.deadline,
     url: r.url,
-    decision: r.decision === "go" ? "go" : "no-go",
+    decision: go ? "go" : "no-go",
+    status,
+    statusWhy: why.length ? why.join(" ; ") : null,
     confidence: r.confidence ?? "low",
     decidedBy: reasons.some((x) => x.source === "rule") ? "rule" : "llm",
     purchaseType: r.purchase_type,
@@ -40,57 +50,39 @@ function toTender(r: RawRow): Tender {
     toVerify: list(r.to_verify),
     businessUnit: r.business_unit,
     checklist: list(r.checklist),
-    amountEur: typeof amount === "number" && amount > 0 ? amount : null,
-    extraction,
+    amountEur: amount,
+    location: ex?.location ?? null,
+    duration: ex?.contract_duration ?? null,
     keywordMatch: baseline[r.profile_id]?.[r.idweb] === "go",
   };
 }
 
-export function getProfiles(): Profile[] {
-  return profiles;
-}
+const rank: Record<Status, number> = { go: 0, verify: 1, nogo: 2 };
 
-export function getProfile(id: string): Profile | undefined {
-  return profiles.find((p) => p.id === id);
-}
-
-export function getTenders(profileId: string): Tender[] {
-  return rows
-    .filter((r) => r.profile_id === profileId && r.status === "processed")
+let cache: Dataset | null = null;
+export function getDataset(): Dataset {
+  if (cache) return cache;
+  const tenders = rows
+    .filter((r) => r.status === "processed")
     .map(toTender)
-    .sort((a, b) => Number(b.decision === "go") - Number(a.decision === "go") || (a.deadline ?? "9").localeCompare(b.deadline ?? "9"));
-}
-
-export function getStats(profileId: string): CompanyStats {
-  const all = rows.filter((r) => r.profile_id === profileId);
-  const tenders = getTenders(profileId);
-  return {
-    scanned: all.length,
-    prefiltered: all.filter((r) => r.status === "filtered").length,
-    analysed: tenders.length,
-    keywordMatches: all.filter((r) => baseline[profileId]?.[r.idweb] === "go").length,
-    go: tenders.filter((t) => t.decision === "go").length,
-    noGo: tenders.filter((t) => t.decision === "no-go").length,
-    byRule: tenders.filter((t) => t.decidedBy === "rule").length,
-    lowConfidence: tenders.filter((t) => t.confidence === "low").length,
-  };
-}
-
-export function getGlobalStats() {
-  const perCompany = profiles.map((p) => ({ profile: p, stats: getStats(p.id) }));
-  return {
-    perCompany,
-    tendersScanned: new Set(rows.map((r) => r.idweb)).size,
-    keywordMatches: perCompany.reduce((s, c) => s + c.stats.keywordMatches, 0),
-    recommendations: perCompany.reduce((s, c) => s + c.stats.go, 0),
-    analysed: perCompany.reduce((s, c) => s + c.stats.analysed, 0),
-  };
-}
-
-/** Publication dates of the scanned notices, e.g. "13-16 Dec 2026". */
-export function publicationWindow(): string {
-  const [lo, hi] = meta.published as [string, string];
-  const d = (iso: string, withYear: boolean) =>
-    new Date(iso + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", ...(withYear ? { year: "numeric" } : {}), timeZone: "UTC" });
-  return `${d(lo, false).split(" ")[0]}-${d(hi, true)}`;
+    .sort((a, b) => rank[a.status] - rank[b.status] || (a.deadline ?? "9").localeCompare(b.deadline ?? "9"));
+  const stats: Record<string, CompanyStats> = {};
+  for (const p of profiles) {
+    const all = rows.filter((r) => r.profile_id === p.id);
+    const t = tenders.filter((x) => x.profileId === p.id);
+    stats[p.id] = {
+      scanned: all.length,
+      prefiltered: all.filter((r) => r.status === "filtered").length,
+      analysed: t.length,
+      keywordMatches: all.filter((r) => baseline[p.id]?.[r.idweb] === "go").length,
+      go: t.filter((x) => x.decision === "go").length,
+      verify: t.filter((x) => x.status === "verify").length,
+      noGo: t.filter((x) => x.decision === "no-go").length,
+      byRule: t.filter((x) => x.decidedBy === "rule").length,
+    };
+  }
+  // The demo has no "today": the reference date is the last publication date in the data (deadlines count from there).
+  const refDate = (meta.published as [string, string])[1];
+  cache = { profiles, tenders, stats, refDate };
+  return cache;
 }

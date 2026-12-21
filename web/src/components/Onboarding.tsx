@@ -110,7 +110,7 @@ const pos = (v: string) => Number(v) > 0 && Number.isFinite(Number(v));
 
 export default function Onboarding() {
   const router = useRouter();
-  const { saveCustom, refDate } = useVeille();
+  const { saveCustom, refDate, paid } = useVeille();
   const [step, setStep] = useState(0);
   const [dir, setDir] = useState(1);
   const [tried, setTried] = useState(false);
@@ -293,7 +293,7 @@ export default function Onboarding() {
     setTried(false);
     if (last) {
       saveCustom(buildProfile(f), f.docs);
-      router.push("/analyse");
+      router.push(paid ? "/analyse" : "/offres");
       return;
     }
     if (step === 2) suggestExclusions(f.services);
@@ -346,7 +346,7 @@ export default function Onboarding() {
           <ArrowLeft size={15} /> Retour
         </button>
         <button className="btn" onClick={next}>
-          {last ? "Lancer l’analyse" : step === 3 && f.excluded.length === 0 ? "Passer" : "Continuer"}
+          {last ? (paid ? "Lancer l’analyse" : "Choisir mon offre") : step === 3 && f.excluded.length === 0 ? "Passer" : "Continuer"}
         </button>
       </div>
 

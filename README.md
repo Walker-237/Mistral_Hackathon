@@ -168,8 +168,8 @@ python run.py eval --labels data/holdout_labels.csv --tenders data/holdout_tende
 
 ### Front end ("Veille", Next.js)
 `web/` is a separate Next.js + Tailwind + Framer Motion app in French, built as a morning briefing rather than a dashboard.
-The main journey is a **live simulation for a brand-new company**: landing `/` → plans `/offres` (fictional prices) →
-simulated checkout `/paiement` (no card field) → profile builder `/bienvenue` → live analysis `/analyse` → `/aujourdhui`.
+The main journey is a **live simulation for a brand-new company**: landing `/` → profile builder `/bienvenue` (company details) → plans `/offres` (fictional prices) →
+simulated checkout `/paiement` (prefilled test card, nothing entered or stored) → live analysis `/analyse` → `/aujourdhui`.
 A new visitor sees no results at all. The 5 fictional companies and their precomputed results sit behind a discreet
 "Mode démo" link in the footer (`/demo`), clearly labelled as not a live analysis. The Python agent, its prompt, rules and
 evaluation are untouched.

@@ -10,7 +10,7 @@ import { PLANS } from "./Plans";
 
 export default function Checkout() {
   const router = useRouter();
-  const { plan, paid, markPaid } = useVeille();
+  const { plan, paid, markPaid, company, isCustom } = useVeille();
   const [phase, setPhase] = useState<"idle" | "processing" | "done">("idle");
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -38,7 +38,7 @@ export default function Checkout() {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <SimBanner>Paiement simulé : cette page ne demande aucune carte et ne débite rien.</SimBanner>
+      <SimBanner>Paiement simulé : carte de test préremplie, rien n’est débité.</SimBanner>
       <h1 className="text-center text-[34px] font-light tracking-tight sm:text-[42px]">Récapitulatif</h1>
       <div className="mt-8 grid gap-4 md:grid-cols-[1fr_1.1fr]">
         <section className="card p-6">
@@ -64,7 +64,15 @@ export default function Checkout() {
                 <div className="mx-auto flex w-fit items-center gap-2 rounded-full bg-warn-bg px-3 py-1.5 text-xs text-warn-fg">
                   <FlaskConical size={13} /> Simulation
                 </div>
-                <p className="mx-auto mt-4 max-w-xs text-sm text-muted">Aucun numéro de carte n’est demandé. Le bouton ci-dessous simule seulement la réussite d’un paiement.</p>
+                <p className="mx-auto mt-3 max-w-xs text-xs text-muted">Carte de test préremplie : rien n’est saisi, envoyé ni enregistré.</p>
+                <div className="mx-auto mt-4 grid max-w-xs gap-2 text-left text-sm">
+                  <input type="text" readOnly tabIndex={-1} aria-label="Nom sur la carte (simulation)" value={isCustom ? company.name : "Entreprise fictive"} />
+                  <input type="text" readOnly tabIndex={-1} aria-label="Numéro de carte de test" value="4242 4242 4242 4242" className="tabular-nums" />
+                  <div className="grid grid-cols-2 gap-2">
+                    <input type="text" readOnly tabIndex={-1} aria-label="Expiration (simulation)" value="12 / 30" />
+                    <input type="text" readOnly tabIndex={-1} aria-label="Cryptogramme (simulation)" value="123" />
+                  </div>
+                </div>
                 <button className="btn mt-6 w-full !py-3 !text-base" onClick={pay} disabled={phase === "processing"}>
                   {phase === "processing" ? (
                     <>
@@ -90,8 +98,8 @@ export default function Checkout() {
                   </svg>
                 </motion.div>
                 <p className="mt-4 rounded-xl bg-accent-tint px-3 py-2 text-sm font-medium text-ink">Paiement simulé, aucune carte débitée</p>
-                <button className="btn mt-5 w-full !py-3 !text-base" onClick={() => router.push("/bienvenue")}>
-                  Créer mon profil d’entreprise
+                <button className="btn mt-5 w-full !py-3 !text-base" onClick={() => router.push("/analyse")}>
+                  Lancer l’analyse
                 </button>
               </motion.div>
             )}

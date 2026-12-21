@@ -16,7 +16,7 @@ export default function RequireCompany({ children }: { children: React.ReactNode
       <VeilleOrb size="md" mood="sleepy" interactive />
       <h1 className="mt-10 text-[32px] font-light tracking-tight">Aucune veille pour l’instant</h1>
       <p className="mt-2 text-[15px] text-muted">Créez le profil de votre entreprise : Veille lira les avis publiés cette semaine et vous dira lesquels valent la peine.</p>
-      <Link href="/offres" className="btn mt-7 !px-6 !py-3">
+      <Link href="/bienvenue" className="btn mt-7 !px-6 !py-3">
         Commencer
       </Link>
       <Link href="/demo" className="mt-4 text-xs text-muted underline-offset-2 hover:text-ink hover:underline">

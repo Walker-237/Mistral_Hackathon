@@ -15,7 +15,7 @@ const NAV = [
   { href: "/evaluation", label: "Évaluation" },
 ];
 /** The sign-up journey and the landing page get a light header; the app proper gets the pill navigation. */
-const JOURNEY = ["/", "/offres", "/paiement", "/bienvenue", "/analyse"];
+const JOURNEY = ["/", "/bienvenue", "/offres", "/paiement", "/analyse"];
 
 const initials = (n: string) =>
   n
@@ -26,12 +26,12 @@ const initials = (n: string) =>
     .toUpperCase();
 
 function Switcher() {
-  const { profiles, company, setCompany, hasCompany, demo, exitDemo, paid } = useVeille();
+  const { profiles, company, setCompany, hasCompany, demo, exitDemo } = useVeille();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   if (!hasCompany)
     return (
-      <Link href="/offres" className="btn-ghost !bg-card/70">
+      <Link href="/bienvenue" className="btn-ghost !bg-card/70">
         <Plus size={15} /> Créer ma veille
       </Link>
     );
@@ -72,7 +72,7 @@ function Switcher() {
                   {p.id === company.id && <Check size={16} />}
                 </button>
               ))}
-              <Link href={paid ? "/bienvenue" : "/offres"} onClick={() => setOpen(false)} className="mt-1 flex items-center gap-2 rounded-xl border-t border-ink/5 px-3 py-2.5 text-sm text-muted hover:text-ink">
+              <Link href={"/bienvenue"} onClick={() => setOpen(false)} className="mt-1 flex items-center gap-2 rounded-xl border-t border-ink/5 px-3 py-2.5 text-sm text-muted hover:text-ink">
                 <Plus size={15} /> Ajouter une entreprise
               </Link>
               {demo && (

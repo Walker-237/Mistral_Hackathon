@@ -25,7 +25,7 @@ export default function Landing() {
         Décrivez votre entreprise : Veille lit les avis publiés cette semaine sur le BOAMP et vous montre ceux qui valent la peine, avec les preuves.
       </motion.p>
       <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ ...spring, delay: 0.24 }} className="mt-9 flex flex-wrap items-center justify-center gap-3">
-        <Link href="/offres" className="btn !px-6 !py-3 !text-base">
+        <Link href="/bienvenue" className="btn !px-6 !py-3 !text-base">
           Commencer <ArrowRight size={16} />
         </Link>
         </motion.div>

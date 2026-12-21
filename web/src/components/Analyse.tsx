@@ -30,7 +30,7 @@ const clip = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1).trimEnd
 export default function Analyse() {
   const router = useRouter();
   const hydrated = useHydrated();
-  const { company, isCustom, saveResult, recordRun, runsLeft } = useVeille();
+  const { company, isCustom, saveResult, recordRun, runsLeft, paid } = useVeille();
   const profile = isCustom ? company : null;
   const started = useRef(false);
   const alive = useRef(true);
@@ -160,10 +160,10 @@ export default function Analyse() {
   }, [profile, recordRun, finish, router, runsLeft]);
 
   useEffect(() => {
-    if (!hydrated || !profile || started.current) return;
+    if (!hydrated || !profile || !paid || started.current) return;
     started.current = true;
     void run();
-  }, [hydrated, profile, run]);
+  }, [hydrated, profile, paid, run]);
 
   function keepPartial() {
     const t = got.current;
@@ -189,6 +189,17 @@ export default function Analyse() {
         <p className="text-muted">Aucun profil à analyser.</p>
         <Link href="/bienvenue" className="btn mt-4">
           Créer mon profil
+        </Link>
+      </div>
+    );
+  }
+
+  if (hydrated && profile && !paid) {
+    return (
+      <div className="mx-auto max-w-md pt-16 text-center">
+        <p className="text-muted">Dernière étape : choisissez une offre (paiement simulé) pour lancer l’analyse de {profile.name}.</p>
+        <Link href="/offres" className="btn mt-4">
+          Choisir mon offre
         </Link>
       </div>
     );

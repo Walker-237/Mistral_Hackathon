@@ -14,13 +14,14 @@ export const PLANS: { id: PlanId; name: string; price: number; tagline: string; 
 
 export default function Plans() {
   const router = useRouter();
-  const { setPlan } = useVeille();
+  const { setPlan, hasCompany, company, isCustom } = useVeille();
   return (
     <div className="mx-auto max-w-5xl">
       <SimBanner>Offres et prix fictifs, pour la démonstration. Rien n’est facturé et aucune fonction ne dépend de l’offre choisie.</SimBanner>
       <div className="text-center">
-        <h1 className="text-[36px] font-light tracking-tight sm:text-[46px]">Choisissez votre offre</h1>
-        <p className="mt-2 text-[15px] text-muted">Sans engagement. Vous pourrez changer plus tard.</p>
+        <p className="text-sm text-muted">{hasCompany && isCustom ? `Profil de ${company.name} enregistré · dernière étape` : "Dernière étape"}</p>
+        <h1 className="mt-1 text-[36px] font-light tracking-tight sm:text-[46px]">Choisissez votre offre</h1>
+        <p className="mt-2 text-[15px] text-muted">Sans engagement. Après le paiement simulé, Veille lance l’analyse de votre profil.</p>
       </div>
       <motion.div initial="hidden" animate="show" variants={{ show: { transition: { staggerChildren: 0.09 } } }} className="mt-10 grid gap-4 md:grid-cols-3">
         {PLANS.map((p) => (

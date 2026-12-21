@@ -49,3 +49,9 @@ Model `mistral-small-latest`, 350 tokens max, 10 requests/minute/IP (in memory, 
 
 - `VeilleOrb` (`src/components/VeilleOrb.tsx`) is the single mascot component: `<VeilleOrb mood size interactive foundKey nodKey />`. Moods: watching, sleepy, analyzing, worried; one-shot reactions: found (each GO), nod, click. It is `aria-hidden`, never captures pointer events, and under `prefers-reduced-motion` it only blinks.
 - All colors are Tailwind tokens in `src/app/globals.css` (sand palette, no hex in components). Two deliberate deviations from the brief for WCAG AA: `muted` is `#6F665C` (the brief's `#7A7066` is 4.37:1 on the page), and accent used as text, links and focus ring is `accent-ink` `#7F5628` (`#B8854C` as text is about 3:1). The active nav pill keeps `#B8854C` with dark text. Green stays on GO badges and the "found" halo only.
+
+## Profile builder notes
+
+- Pre-filter from free text: a hand-typed service is mapped to CPV prefixes and keywords (`fromServices` in `src/lib/profile.ts`, e.g. nettoyage → 909). Generic words (`GENERIC`: publics, service, prestations, travaux, bâtiments…) are never used as keywords, on the client or when the API route re-validates a saved profile.
+- Onboarding: every list step has an "Ajouter" input (services, exclusions, certifications, sectors, documents). "Ce que vous ne faites pas" is optional: after the services step, `/api/suggest` makes one small Mistral call (key server-side, 6 req/min/IP, `max_tokens` 200) for 4–6 near-miss exclusions, shown as removable chips. Skipping changes nothing in the decision prompt or rules.
+- The "Demandez à Veille" suggestion chips are built from the company's own results.

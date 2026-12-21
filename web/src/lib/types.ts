@@ -112,8 +112,9 @@ export type EvalSet = {
 };
 
 export type DocKey = "kbis" | "urssaf" | "fiscale" | "rc" | "references";
-export type DocState = { have: boolean; validity?: string };
-export type Docs = Record<DocKey, DocState>;
+export type DocState = { have: boolean; validity?: string; label?: string };
+/** The five usual documents, plus documents the company added itself under "x:<slug>" keys (with a label). */
+export type Docs = Record<DocKey, DocState> & { [custom: `x:${string}`]: DocState };
 
 /** Result of analysing a company created in the profile builder, kept in the visitor's browser. */
 export type AnalysisResult = {

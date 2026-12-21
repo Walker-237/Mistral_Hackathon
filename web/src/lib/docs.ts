@@ -8,6 +8,11 @@ export const DOC_LIST: { key: DocKey; label: string; hint: string; match: RegExp
   { key: "references", label: "Références", hint: "contrats similaires récents", match: /r[ée]f[ée]rences?/i },
 ];
 
+export const MAX_CUSTOM_DOCS = 8;
+/** Documents added by the company itself. */
+export const customDocs = (docs: Docs): { key: `x:${string}`; label: string; state: DocState }[] =>
+  (Object.keys(docs) as string[]).filter((k): k is `x:${string}` => k.startsWith("x:")).map((k) => ({ key: k, label: docs[k]?.label ?? k.slice(2), state: docs[k] }));
+
 export const emptyDocs = (): Docs => Object.fromEntries(DOC_LIST.map((d) => [d.key, { have: false } as DocState])) as Docs;
 
 /** Example documents for the five demo companies, so the "documents" parts of the UI have something to show. */
@@ -20,7 +25,7 @@ export const DEMO_DOCS: Record<string, Docs> = {
   saveurs: { kbis: ok("2027-02-10"), urssaf: ok("2027-04-15"), fiscale: ok("2027-03-01"), rc: ok("2026-10-01"), references: ok() },
 };
 
-export type DocIssue = { key: DocKey; label: string; problem: "manquant" | "expiré"; text: string };
+export type DocIssue = { key: string; label: string; problem: "manquant" | "expiré"; text: string };
 
 export function docIssues(docs: Docs, refDate: string): DocIssue[] {
   const out: DocIssue[] = [];
@@ -29,15 +34,18 @@ export function docIssues(docs: Docs, refDate: string): DocIssue[] {
     if (!s?.have) out.push({ key: d.key, label: d.label, problem: "manquant", text: `${d.label} : manquant` });
     else if (s.validity && s.validity < refDate) out.push({ key: d.key, label: d.label, problem: "expiré", text: `${d.label} : expiré` });
   }
+  for (const c of customDocs(docs)) {
+    if (!c.state.have) out.push({ key: c.key, label: c.label, problem: "manquant", text: `${c.label} : manquant` });
+    else if (c.state.validity && c.state.validity < refDate) out.push({ key: c.key, label: c.label, problem: "expiré", text: `${c.label} : expiré` });
+  }
   return out;
 }
 
 /** Is a checklist line from the notice covered by what the company declared? null = not a document we track. */
 export function docCovered(line: string, docs: Docs, refDate: string): boolean | null {
+  const ok = (s?: DocState) => Boolean(s?.have && !(s.validity && s.validity < refDate));
   const hits = DOC_LIST.filter((d) => d.match.test(line));
-  if (!hits.length) return null;
-  return hits.every((d) => {
-    const s = docs[d.key];
-    return Boolean(s?.have && !(s.validity && s.validity < refDate));
-  });
+  const mine = customDocs(docs).filter((c) => line.toLowerCase().includes(c.label.toLowerCase()));
+  if (!hits.length && !mine.length) return null;
+  return hits.every((d) => ok(docs[d.key])) && mine.every((c) => ok(c.state));
 }

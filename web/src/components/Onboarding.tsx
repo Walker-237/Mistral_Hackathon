@@ -1,6 +1,6 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, Minus, Plus, X } from "lucide-react";
 import VeilleOrb from "./VeilleOrb";
@@ -59,7 +59,7 @@ function TagInput({ value, onChange, placeholder, suggestions = [], validate, au
           aria-label={placeholder}
         />
         <button type="button" onClick={() => add(draft)} className="btn-ghost shrink-0" aria-label="Ajouter">
-          <Plus size={16} />
+          <Plus size={16} /> Ajouter
         </button>
       </div>
       {err && <p className="mt-2 text-sm text-urgent">{err}</p>}
@@ -115,6 +115,9 @@ export default function Onboarding() {
   const [dir, setDir] = useState(1);
   const [tried, setTried] = useState(false);
   const [maxStep, setMaxStep] = useState(0);
+  // Near-miss exclusions suggested by Mistral once the services are known (one call per distinct list of services).
+  const [sug, setSug] = useState<{ for: string; state: "loading" | "done" | "none" } | null>(null);
+  const exclTouched = useRef(false);
   const [f, setF] = useState<Form>({ name: "", description: "", services: [], excluded: [], regions: [], remote: false, team: "", revenue: "", maxContract: "", certs: [], refs: {}, docs: emptyDocs() });
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setF((o) => ({ ...o, [k]: v }));
 
@@ -140,9 +143,19 @@ export default function Onboarding() {
       },
       {
         title: "Et ce que vous ne faites pas ?",
-        hint: "C’est ce qui évite les faux positifs. Facultatif.",
+        hint: "Facultatif. Retirez ce qui ne convient pas, ajoutez le reste. Si vous passez, Veille écarte quand même tout ce qui sort de vos services.",
         error: null,
-        body: <TagInput value={f.excluded} onChange={(v) => set("excluded", v)} placeholder="Ajouter une exclusion" suggestions={EXCLUDED_SUGGESTIONS} />,
+        body: (
+          <div>
+            {sug?.state === "loading" && <p className="mb-3 text-center text-sm text-muted">Veille cherche les confusions possibles…</p>}
+            <TagInput
+              value={f.excluded}
+              onChange={(v) => { exclTouched.current = true; set("excluded", v); }}
+              placeholder="Ajouter une exclusion"
+              suggestions={sug?.state === "done" ? [] : EXCLUDED_SUGGESTIONS}
+            />
+          </div>
+        ),
       },
       {
         title: "Où pouvez-vous intervenir ?",
@@ -251,11 +264,26 @@ export default function Onboarding() {
         ),
       },
     ],
-    [f, tried, refDate],
+    [f, tried, refDate, sug?.state],
   );
 
   const s = steps[step];
   const last = step === steps.length - 1;
+
+  /** Asks the server for 4-6 likely near-miss exclusions; they arrive as pre-selected chips unless the visitor already typed their own. */
+  function suggestExclusions(services: string[]) {
+    const key = services.join("|").toLowerCase();
+    if (sug?.for === key) return;
+    setSug({ for: key, state: "loading" });
+    fetch("/api/suggest", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ services }) })
+      .then((r) => (r.ok ? r.json() : { suggestions: [] }))
+      .then((j: { suggestions?: string[] }) => {
+        const list = Array.isArray(j.suggestions) ? j.suggestions.slice(0, 6) : [];
+        setSug({ for: key, state: list.length ? "done" : "none" });
+        if (list.length) setF((o) => ({ ...o, excluded: exclTouched.current ? [...new Set([...o.excluded, ...list])] : list }));
+      })
+      .catch(() => setSug({ for: key, state: "none" }));
+  }
 
   function next() {
     if (s.error) {
@@ -268,6 +296,7 @@ export default function Onboarding() {
       router.push("/analyse");
       return;
     }
+    if (step === 2) suggestExclusions(f.services);
     setDir(1);
     setStep(step + 1);
     setMaxStep((m) => Math.max(m, step + 1));
@@ -317,7 +346,7 @@ export default function Onboarding() {
           <ArrowLeft size={15} /> Retour
         </button>
         <button className="btn" onClick={next}>
-          {last ? "Lancer l’analyse" : "Continuer"}
+          {last ? "Lancer l’analyse" : step === 3 && f.excluded.length === 0 ? "Passer" : "Continuer"}
         </button>
       </div>
 

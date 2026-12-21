@@ -9,7 +9,7 @@ export const SERVICE_PRESETS: ServicePreset[] = [
   { label: "Migration et infogérance cloud", cpv: ["72", "48", "503"], kw: ["cloud", "infogérance", "hébergement"] },
   { label: "Data engineering et IA", cpv: ["72", "73"], kw: ["data", "intelligence artificielle", "données"] },
   { label: "Audit cybersécurité", cpv: ["72"], kw: ["cybersécurité", "sécurité informatique"] },
-  { label: "Rénovation second œuvre (peinture, plâtrerie)", cpv: ["4500", "452", "453", "454"], kw: ["travaux", "rénovation", "peinture", "plâtrerie", "menuiserie"] },
+  { label: "Rénovation second œuvre (peinture, plâtrerie)", cpv: ["4500", "452", "453", "454"], kw: ["rénovation", "peinture", "plâtrerie", "menuiserie"] },
   { label: "Nettoyage de locaux", cpv: ["909", "9091", "9061"], kw: ["nettoyage", "propreté", "entretien des locaux"] },
   { label: "Entretien d'espaces verts", cpv: ["77"], kw: ["espaces verts"] },
   { label: "Formation professionnelle", cpv: ["80"], kw: ["formation"] },
@@ -61,7 +61,45 @@ export const slug = (s: string) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "") || "entreprise";
 
-const words = (s: string) => s.toLowerCase().split(/[^a-zà-ÿœ]+/).filter((w) => w.length >= 5 && !STOP.has(w));
+/** Words that say nothing about a trade: matching on them flags most notices (e.g. "publics" is in ~70 % of the texts, "service" in ~68 %). */
+export const GENERIC = new Set([
+  "bâtiment", "bâtiments", "batiment", "batiments", "public", "publics", "publique", "publiques", "service", "services", "prestation", "prestations",
+  "travaux", "entretien", "locaux", "remise", "après", "apres", "fourniture", "fournitures", "marché", "marchés", "réalisation", "mission", "missions",
+  "gestion", "ensemble", "divers", "autres", "général", "générale", "collectivité", "collectivités", "professionnel", "professionnels", "spécialisé", "spécialisés",
+]);
+
+const words = (s: string, keepGeneric = false) => s.toLowerCase().split(/[^a-zà-ÿœ]+/).filter((w) => w.length >= 5 && !STOP.has(w) && (keepGeneric || !GENERIC.has(w)));
+
+/** Free-text service -> CPV prefixes and keywords, so a service typed by hand gets a CPV filter like the presets (e.g. nettoyage -> 909). */
+const HINTS: { re: RegExp; cpv: string[]; kw: string[] }[] = [
+  { re: /nettoy|propret|m[ée]nage|entretien (des|de) locaux|vitrerie|vitres|d[ée]sinfect/i, cpv: ["909"], kw: ["nettoyage", "propreté", "entretien des locaux"] },
+  { re: /gardiennage|surveillance|s[ée]curit[ée] (incendie|priv[ée]e)|agent de s[ée]curit/i, cpv: ["797"], kw: ["gardiennage", "surveillance"] },
+  { re: /espaces? verts?|jardin|paysag|[ée]lagage|tonte/i, cpv: ["77"], kw: ["espaces verts", "paysager"] },
+  { re: /logiciel|application|d[ée]veloppement|\bweb\b|informatique|cloud|cybers|\bdata\b|donn[ée]es|intelligence artificielle|h[ée]bergement/i, cpv: ["72"], kw: ["logiciel", "informatique"] },
+  { re: /peinture|pl[âa]tr|menuiserie|second ?[œo]uvre|r[ée]novation|ma[çc]onnerie|plomberie|[ée]lectricit[ée]|isolation|chauffage|couverture/i, cpv: ["45"], kw: ["rénovation", "peinture", "menuiserie", "plomberie"] },
+  { re: /formation|p[ée]dagog/i, cpv: ["80"], kw: ["formation"] },
+  { re: /conseil|audit|conduite du changement|strat[ée]gie/i, cpv: ["79"], kw: ["conseil"] },
+  { re: /restauration|repas|cantine|traiteur/i, cpv: ["55", "15"], kw: ["restauration", "repas"] },
+  { re: /transport|d[ée]m[ée]nagement|livraison/i, cpv: ["60"], kw: ["transport"] },
+  { re: /d[ée]chets|collecte des/i, cpv: ["905", "906"], kw: ["déchets"] },
+  { re: /imprim|reprographie|impression/i, cpv: ["798"], kw: ["impression"] },
+  { re: /traduction|interpr[ée]t/i, cpv: ["795"], kw: ["traduction"] },
+  { re: /ascenseur|climatisation|\bcvc\b|maintenance (des|du) /i, cpv: ["50"], kw: ["maintenance"] },
+  { re: /architect|ma[iî]trise d.?[œo]uvre|bureau d.?[ée]tudes?|ing[ée]nierie/i, cpv: ["71"], kw: ["maîtrise d'œuvre"] },
+  { re: /assurance/i, cpv: ["66"], kw: ["assurance"] },
+  { re: /communication|publicit|[ée]v[ée]nement|graphi/i, cpv: ["79"], kw: ["communication"] },
+  { re: /blanchisserie|linge/i, cpv: ["983"], kw: ["blanchisserie", "linge"] },
+];
+
+export function fromServices(services: string[]): { cpv: string[]; kw: string[] } {
+  const cpv = new Set<string>();
+  const kw = new Set<string>();
+  for (const s of services) {
+    for (const h of HINTS) if (h.re.test(s)) { h.cpv.forEach((c) => cpv.add(c)); h.kw.forEach((k) => kw.add(k)); }
+    words(s).forEach((w) => kw.add(w));
+  }
+  return { cpv: [...cpv], kw: [...kw] };
+}
 
 export type ProfileForm = {
   name: string;
@@ -79,9 +117,14 @@ export type ProfileForm = {
 
 export function buildProfile(f: ProfileForm): Profile {
   const presets = SERVICE_PRESETS.filter((p) => f.services.includes(p.label));
-  const cpv = [...new Set(presets.flatMap((p) => p.cpv))];
-  const kw = [...new Set([...presets.flatMap((p) => p.kw), ...f.services.filter((s) => !presets.some((p) => p.label === s)).flatMap(words)])].slice(0, 14);
-  const exclude = [...new Set(f.excluded.flatMap((e) => [e.toLowerCase(), ...words(e)]))].slice(0, 10);
+  const typed = f.services.filter((s) => !presets.some((p) => p.label === s));
+  const hinted = fromServices(typed);
+  let cpv = [...new Set([...presets.flatMap((p) => p.cpv), ...hinted.cpv])];
+  let kw = [...new Set([...presets.flatMap((p) => p.kw), ...hinted.kw])].slice(0, 14);
+  if (!kw.length) kw = [...new Set(typed.flatMap((s) => words(s, true)))].slice(0, 14); // only generic words typed: better than nothing
+  cpv = cpv.slice(0, 20);
+  // An exclusion is matched as a phrase, plus its own distinctive words (not the ones that also describe the services).
+  const exclude = [...new Set(f.excluded.flatMap((e) => [e.toLowerCase(), ...words(e).filter((w) => !kw.some((k) => k.includes(w)))]))].slice(0, 10);
   const name = f.name.trim();
   return {
     id: slug(name),
@@ -109,6 +152,9 @@ const strs = (x: unknown, max = 20, n = 120) => (Array.isArray(x) ? x.slice(0, m
 const int = (x: unknown) => (Number.isFinite(Number(x)) && Number(x) >= 0 ? Math.min(Number(x), 1e10) : 0);
 
 /** Rebuilds a bounded Profile from untrusted input (API routes). Returns null if it is not usable. */
+/** Profiles saved before the CPV hints existed have no CPV prefix for hand-typed services: derive them here too. */
+const cpvOf = (given: string[], services: string[]) => (given.length ? given : fromServices(services).cpv.slice(0, 20));
+
 export function sanitizeProfile(x: unknown): Profile | null {
   if (!x || typeof x !== "object") return null;
   const o = x as Record<string, unknown>;
@@ -134,8 +180,8 @@ export function sanitizeProfile(x: unknown): Profile | null {
     references_by_sector: Object.fromEntries(Object.entries((o.references_by_sector ?? {}) as Record<string, unknown>).slice(0, MAX_SECTORS).map(([k, v]) => [str(k, 60), int(v)])),
     business_units: (Array.isArray(o.business_units) ? o.business_units.slice(0, 6) : []).map((b) => ({ name: str((b as Record<string, unknown>)?.name, 80), scope: str((b as Record<string, unknown>)?.scope, 300) })).filter((b) => b.name),
     prefilter: {
-      cpv_prefixes: strs(pf.cpv_prefixes, 30, 8).filter((c) => /^\d+$/.test(c)),
-      include_keywords: strs(pf.include_keywords, 20, 60),
+      cpv_prefixes: cpvOf(strs(pf.cpv_prefixes, 30, 8).filter((c) => /^\d+$/.test(c)), services),
+      include_keywords: strs(pf.include_keywords, 20, 60).filter((k) => !GENERIC.has(k.toLowerCase())),
       exclude_keywords: strs(pf.exclude_keywords, 20, 60),
       min_days_to_deadline: Math.min(int(pf.min_days_to_deadline) || 5, 30),
     },

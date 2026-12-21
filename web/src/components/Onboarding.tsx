@@ -99,11 +99,10 @@ const pos = (v: string) => Number(v) > 0 && Number.isFinite(Number(v));
 
 export default function Onboarding() {
   const router = useRouter();
-  const { demoProfiles, setCompany, saveCustom, refDate } = useVeille();
+  const { saveCustom, refDate } = useVeille();
   const [step, setStep] = useState(0);
   const [dir, setDir] = useState(1);
   const [tried, setTried] = useState(false);
-  const [demoOpen, setDemoOpen] = useState(false);
   const [f, setF] = useState<Form>({ name: "", description: "", services: [], excluded: [], regions: [], remote: false, team: "", revenue: "", maxContract: "", certs: [], refs: {}, docs: emptyDocs() });
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setF((o) => ({ ...o, [k]: v }));
 
@@ -306,31 +305,6 @@ export default function Onboarding() {
         </button>
       </div>
 
-      <div className="mt-12 w-full text-center">
-        <button onClick={() => setDemoOpen((o) => !o)} className="btn-ghost !bg-white/70" aria-expanded={demoOpen}>
-          Essayer avec une entreprise exemple
-        </button>
-        <AnimatePresence>
-          {demoOpen && (
-            <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden">
-              <div className="mt-3 flex flex-wrap justify-center gap-2">
-                {demoProfiles.map((p) => (
-                  <button
-                    key={p.id}
-                    className="btn"
-                    onClick={() => {
-                      setCompany(p.id);
-                      router.push("/aujourdhui");
-                    }}
-                  >
-                    {p.name}
-                  </button>
-                ))}
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </div>
     </div>
   );
 }

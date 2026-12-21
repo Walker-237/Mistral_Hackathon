@@ -119,19 +119,3 @@ export function sanitizeProfile(x: unknown): Profile | null {
   };
 }
 
-/** Demo company whose profile looks most like this one (CPV overlap first, then keywords), for when no live analysis is possible. */
-export function closestDemo(p: Profile, demos: Profile[]): Profile {
-  const mine = p.prefilter;
-  let best = demos[0];
-  let bestScore = -1;
-  for (const d of demos) {
-    const cpv = (mine?.cpv_prefixes ?? []).filter((c) => d.prefilter?.cpv_prefixes.some((x) => x.startsWith(c) || c.startsWith(x))).length;
-    const kw = (mine?.include_keywords ?? []).filter((k) => d.prefilter?.include_keywords.includes(k)).length;
-    const score = cpv * 3 + kw;
-    if (score > bestScore) {
-      bestScore = score;
-      best = d;
-    }
-  }
-  return best;
-}

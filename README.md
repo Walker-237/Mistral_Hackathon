@@ -168,17 +168,23 @@ python run.py eval --labels data/holdout_labels.csv --tenders data/holdout_tende
 
 ### Front end ("Veille", Next.js)
 `web/` is a separate Next.js + Tailwind + Framer Motion app in French, built as a morning briefing rather than a dashboard.
-Journey (simulated, stored in the browser only): landing `/` → plans `/offres` (fictional prices) → simulated checkout
-`/paiement` (no card field, "Paiement simulé, aucune carte débitée") → profile builder `/bienvenue` → live analysis
-`/analyse` → `/aujourdhui`. Also: "Tous les avis", "Mon entreprise", "Évaluation", and a slide-in tender file with quoted evidence.
-The Python agent, its prompt, rules and evaluation are untouched.
+The main journey is a **live simulation for a brand-new company**: landing `/` → plans `/offres` (fictional prices) →
+simulated checkout `/paiement` (no card field) → profile builder `/bienvenue` → live analysis `/analyse` → `/aujourdhui`.
+A new visitor sees no results at all. The 5 fictional companies and their precomputed results sit behind a discreet
+"Mode démo" link in the footer (`/demo`), clearly labelled as not a live analysis. The Python agent, its prompt, rules and
+evaluation are untouched.
 
-- **Run**: `cd web && npm install && npm run dev` (http://localhost:3000).
-- **Live analysis (`/api/analyse`)**: the profile built in the onboarding (same JSON schema as `data/profiles/*.json`, with a `prefilter` derived from the chosen services) goes through a TypeScript port of the agent's decision step: same CPV/keyword pre-filter, same zone and amount-cap rules, same prompt. The prompt is **not retyped**: `web/scripts/export_web_data.py` copies `SYSTEM` and the constants out of `tenderwatch/decide.py` into `web/data/agent_spec.json`, and the user message was checked identical to the Python one on 40 notices. It runs on the 84 notices already extracted in `demo_results.json` (`web/data/pool.json`, with their text), at most 25 per run, sequentially, with backoff, and streams progress to the browser. Notices are not re-extracted and BOAMP is not queried: the demo does not cover the whole database. Without a key it falls back to the closest demo company and says so.
-- **Chat ("Demandez à Veille")**: `/api/ask` calls Mistral (`mistral-small-latest`) with the selected company and its decisions as context, in French, citing tender ids. 10 requests per minute per IP, 350 output tokens max.
-- **Key**: `MISTRAL_API_KEY` in `web/.env.local` (see `web/.env.example`), server side only. Without it: chat says "indisponible en démo", analysis falls back to a demo company. `/api/analyse` is limited to 3 runs per IP per 10 minutes (in memory, per server instance).
-- **Deploy on Vercel**: import the repo, **Root Directory** `web`, env var `MISTRAL_API_KEY` (optional), deploy. `/api/analyse` sets `maxDuration = 300` (a run takes about 40 s on Mistral's paid tier).
-- **Demo limits**: the companies and example documents are fictional; the plans do nothing; the "today" of the demo is the last publication date in the data (16 Dec 2026); a profile built in the onboarding gets a single generic business unit, since the builder does not ask for teams.
+- **Run**: `cd web && npm install && npm run dev` (http://localhost:3000). For the live analysis, put `MISTRAL_API_KEY` in `web/.env.local` (see `web/.env.example`).
+- **Live analysis (`/api/analyse`)**, all server-side, streamed to the browser as progress events:
+  1. Fetch the last 7 days of BOAMP "appel d'offres" notices (same API and query as `tenderwatch/boamp.py`, up to 2000 notices, contact data scrubbed).
+  2. Pre-filter with the new profile: same CPV-first / keyword-fallback / deadline / zone rules as `prefilter.py`. The survivors are ranked by relevance (longest CPV prefix match, keywords in the title, keywords in the text) and the **top 25** are kept.
+  3. For each, sequentially with backoff: extraction (`extract.py` prompt), then decision (`decide.py`: zone rule, amount rule, then the model).
+  The prompts are **not retyped**: `web/scripts/export_web_data.py` copies them out of `tenderwatch/extract.py` and `decide.py` into `web/data/agent_spec.json` (read with `ast`, the Python files are not modified or imported).
+  Results are stored in the browser (localStorage) under that company; a second company gets its own run.
+- **Guardrails**: hard cap of 25 notices per run; 3 runs per browser per day (counted in localStorage and in an HttpOnly cookie, plus 10 per IP per day in memory as a backstop: cookies can be cleared and the in-memory counter resets on a cold start, so this is a soft limit); a 255 s time budget (the run stops cleanly and keeps what was judged); explicit error states for BOAMP down (nothing is counted), Mistral key refused, no credit, saturated, or no key at all; the key is read on the server only.
+- **Chat ("Demandez à Veille")**: `/api/ask` calls Mistral with the selected company and its decisions as context. 10 requests per minute per IP, 350 output tokens max.
+- **Deploy on Vercel**: import the repo, **Root Directory** `web`, env var `MISTRAL_API_KEY`, deploy. `/api/analyse` sets `maxDuration = 300`, which needs a Vercel plan that allows it.
+- **Limits**: a run is roughly 2 model calls per notice, so about 2-4 minutes and a few cents at list price; only the 25 most relevant notices are judged, not everything the pre-filter lets through; there is no BOAMP key or caching, each run re-reads BOAMP; a profile built in the builder gets one generic business unit; plans and checkout do nothing.
 
 See `web/README.md` for the data files.
 

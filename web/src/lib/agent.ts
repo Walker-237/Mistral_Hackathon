@@ -1,20 +1,9 @@
 // Server only. A TypeScript port of the Python agent's decision step (tenderwatch/decide.py, rules.py, prefilter.py, baseline.py).
 // The prompt text is NOT retyped here: it is read from data/agent_spec.json, which scripts/export_web_data.py copies out of decide.py.
 import spec from "../../data/agent_spec.json";
-import pool from "../../data/pool.json";
+import type { LiveTender } from "./boamp";
 import type { Profile } from "./types";
 
-export type PoolTender = {
-  idweb: string;
-  objet: string | null;
-  buyer: string | null;
-  dept: string | null;
-  deadline: string | null;
-  url: string | null;
-  cpv: string | null;
-  text: string;
-  extraction: Extraction;
-};
 type Extraction = {
   estimated_value_eur?: number | null;
   lots?: { estimated_value_eur?: number | null }[];
@@ -22,8 +11,8 @@ type Extraction = {
   [k: string]: unknown;
 };
 
-export const POOL = pool as unknown as PoolTender[];
 const SYSTEM = spec.SYSTEM;
+export const EXTRACT_SYSTEM = spec.EXTRACT_SYSTEM;
 const RC_CHECK = spec.RC_CHECK;
 const THIN = spec.THIN_NOTICE_CHARS;
 const NOTICE_CHARS = spec.NOTICE_CHARS;
@@ -57,7 +46,7 @@ export function amountRule(ex: Extraction, p: Profile): ["block" | "verify", str
 }
 
 // ---- prefilter.py + baseline.py ----
-export function prefilter(t: PoolTender, p: Profile, refDate: string): string | null {
+export function prefilter(t: LiveTender, p: Profile, nowMs: number): string | null {
   const cfg = p.prefilter!;
   if (t.cpv) {
     // A company with no CPV prefix (only free-text services) cannot be filtered by code: keywords decide, as for notices without a code.
@@ -68,12 +57,12 @@ export function prefilter(t: PoolTender, p: Profile, refDate: string): string | 
   }
   if (t.deadline) {
     const dl = Date.parse(t.deadline);
-    if (!Number.isNaN(dl) && dl < Date.parse(refDate) + cfg.min_days_to_deadline * 86_400_000) return "date limite trop proche ou dépassée";
+    if (!Number.isNaN(dl) && dl < nowMs + cfg.min_days_to_deadline * 86_400_000) return "date limite trop proche ou dépassée";
   }
   return regionRule(t, p);
 }
 
-export function baselineGo(t: PoolTender, p: Profile): boolean {
+export function baselineGo(t: LiveTender, p: Profile): boolean {
   const cfg = p.prefilter!;
   const objet = (t.objet ?? "").toLowerCase();
   const text = (t.text ?? "").toLowerCase();
@@ -186,22 +175,31 @@ export async function chatJson(key: string, system: string, user: string, onRetr
 }
 
 /** The prompt sent for one (tender, profile): exactly the Python `decide()` user message. */
-export function buildUserMessage(profile: Profile, t: PoolTender): string {
+export function buildUserMessage(profile: Profile, t: LiveTender): string {
   const p = Object.fromEntries(Object.entries(profile).filter(([k]) => k !== "prefilter" && k !== "custom"));
   return (
     `PROFIL ENTREPRISE:\n${JSON.stringify(p, null, 1)}\n\n` +
     `CODES DÉPARTEMENT DE L'AVIS (BOAMP) : ${t.dept || "inconnus"}\n\n` +
-    `AVIS EXTRAIT:\n${JSON.stringify(t.extraction, null, 1)}\n\n` +
+    `AVIS EXTRAIT:\n${JSON.stringify(t.extraction ?? {}, null, 1)}\n\n` +
     `TEXTE DE L'AVIS:\n${(t.text ?? "").slice(0, NOTICE_CHARS)}`
   );
 }
 
-/** analyze(): region rule, amount rule, then the LLM. */
-export async function analyze(key: string, profile: Profile, t: PoolTender, onRetry?: (s: string) => void): Promise<Decision> {
-  const region = regionRule(t, profile);
-  if (region) return ruleResult(region, "medium");
+/** extract.py: one extraction per notice, independent of the company. */
+export async function extractNotice(key: string, t: LiveTender, onRetry?: (s: string) => void): Promise<Record<string, unknown>> {
+  return chatJson(key, EXTRACT_SYSTEM, `Avis BOAMP ${t.idweb} :\n\n${t.text}`, onRetry);
+}
 
-  const ex = t.extraction;
+/** analyze(): region rule, extraction, amount rule, then the LLM (same order as decide.analyze). */
+export async function analyze(key: string, profile: Profile, t: LiveTender, onRetry?: (s: string) => void): Promise<{ decision: Decision; extraction: Record<string, unknown> | null }> {
+  const region = regionRule(t, profile);
+  if (region) return { decision: ruleResult(region, "medium"), extraction: null };
+  const ex = (await extractNotice(key, t, onRetry)) as Extraction;
+  t.extraction = ex;
+  return { decision: await decide(key, profile, t, ex, onRetry), extraction: ex };
+}
+
+async function decide(key: string, profile: Profile, t: LiveTender, ex: Extraction, onRetry?: (s: string) => void): Promise<Decision> {
   const [kind, note] = amountRule(ex, profile);
   if (kind === "block") return ruleResult(note!, "high", ex.conditions_deferred_to_rc ? [RC_CHECK] : []);
 
@@ -227,4 +225,15 @@ export async function analyze(key: string, profile: Profile, t: PoolTender, onRe
     d.checklist = [];
   }
   return d;
+}
+
+/** Order the notices that passed the pre-filter, so the run keeps the most relevant ones: CPV match (longest prefix), keywords in the title, keywords in the text. */
+export function relevance(t: LiveTender, p: Profile): number {
+  const cfg = p.prefilter!;
+  const objet = (t.objet ?? "").toLowerCase();
+  const text = (t.text ?? "").toLowerCase();
+  const cpvLen = t.cpv ? Math.max(0, ...cfg.cpv_prefixes.filter((x) => t.cpv!.startsWith(x)).map((x) => x.length)) : 0;
+  const inTitle = cfg.include_keywords.filter((k) => objet.includes(k.toLowerCase())).length;
+  const inText = cfg.include_keywords.filter((k) => text.includes(k.toLowerCase())).length;
+  return cpvLen * 2 + inTitle * 3 + inText;
 }

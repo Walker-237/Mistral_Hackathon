@@ -1,7 +1,10 @@
 import AvisView from "@/components/AvisView";
-
-export const metadata = { title: "Tous les avis · Veille" };
+import RequireCompany from "@/components/RequireCompany";
 
 export default function Page() {
-  return <AvisView />;
+  return (
+    <RequireCompany>
+      <AvisView />
+    </RequireCompany>
+  );
 }

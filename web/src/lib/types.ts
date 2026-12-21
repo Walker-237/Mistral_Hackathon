@@ -120,7 +120,6 @@ export type AnalysisResult = {
   tenders: Tender[];
   stats: CompanyStats;
   at: string;
-  /** Set when no live analysis was possible (no key): the demo company whose results are shown instead. */
-  fallbackOf?: string;
-  fallbackReason?: string;
+    /** True when the run stopped on its time budget: only the notices judged so far are kept. */
+  partial?: boolean;
 };

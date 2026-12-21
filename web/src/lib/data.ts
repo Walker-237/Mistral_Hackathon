@@ -2,7 +2,8 @@
 import demo from "../../data/demo_results.json";
 import meta from "../../data/meta.json";
 import type { CompanyStats, Dataset, EvalSet, RawRow, Reason, Status, Tender, Profile } from "./types";
-import type { Decision, PoolTender } from "./agent";
+import type { Decision } from "./agent";
+import type { LiveTender } from "./boamp";
 
 const rows = demo as unknown as RawRow[];
 const baseline = meta.baseline as unknown as Record<string, Record<string, string>>;
@@ -89,7 +90,7 @@ export function getDataset(): Dataset {
 }
 
 /** A live decision from /api/analyse, shaped like a row of demo_results.json so it goes through the same toTender(). */
-export function decisionToTender(profileId: string, t: PoolTender, d: Decision, keywordMatch: boolean): Tender {
+export function decisionToTender(profileId: string, t: LiveTender, d: Decision, keywordMatch: boolean): Tender {
   const tender = toTender({
     profile_id: profileId,
     status: "processed",

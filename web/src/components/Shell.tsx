@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Check, ChevronDown, Plus } from "lucide-react";
@@ -26,8 +26,15 @@ const initials = (n: string) =>
     .toUpperCase();
 
 function Switcher() {
-  const { profiles, company, setCompany } = useVeille();
+  const { profiles, company, setCompany, hasCompany, demo, exitDemo, paid } = useVeille();
+  const router = useRouter();
   const [open, setOpen] = useState(false);
+  if (!hasCompany)
+    return (
+      <Link href="/offres" className="btn-ghost !bg-white/70">
+        <Plus size={15} /> Créer ma veille
+      </Link>
+    );
   return (
     <div className="relative">
       <button onClick={() => setOpen((o) => !o)} className="btn-ghost !bg-white/70 !pl-1.5" aria-haspopup="listbox" aria-expanded={open}>
@@ -47,7 +54,7 @@ function Switcher() {
               style={{ transformOrigin: "top right" }}
               className="glass absolute right-0 z-40 mt-2 w-72 rounded-[20px] p-1.5"
             >
-              <p className="px-3 pb-1 pt-2 text-xs text-muted">Entreprises</p>
+              <p className="px-3 pb-1 pt-2 text-xs text-muted">{demo ? "Mode démo : entreprises fictives et les vôtres" : "Vos entreprises"}</p>
               {profiles.map((p) => (
                 <button
                   key={p.id}
@@ -60,14 +67,26 @@ function Switcher() {
                   <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white text-xs font-semibold ring-1 ring-line">{initials(p.name)}</span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-medium">{p.name}</span>
-                    <span className="block truncate text-xs text-muted">{p.custom ? "Votre entreprise" : p.sector}</span>
+                    <span className="block truncate text-xs text-muted">{p.custom ? "Analyse en direct" : "Résultats précalculés · " + p.sector}</span>
                   </span>
                   {p.id === company.id && <Check size={16} />}
                 </button>
               ))}
-              <Link href="/bienvenue" onClick={() => setOpen(false)} className="mt-1 flex items-center gap-2 rounded-xl border-t border-black/5 px-3 py-2.5 text-sm text-muted hover:text-ink">
-                <Plus size={15} /> Créer ma veille
+              <Link href={paid ? "/bienvenue" : "/offres"} onClick={() => setOpen(false)} className="mt-1 flex items-center gap-2 rounded-xl border-t border-black/5 px-3 py-2.5 text-sm text-muted hover:text-ink">
+                <Plus size={15} /> Ajouter une entreprise
               </Link>
+              {demo && (
+                <button
+                  onClick={() => {
+                    exitDemo();
+                    setOpen(false);
+                    router.push("/");
+                  }}
+                  className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm text-muted hover:text-ink"
+                >
+                  Quitter le mode démo
+                </button>
+              )}
             </motion.div>
           </>
         )}
@@ -87,6 +106,8 @@ function Logo() {
 
 export default function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
+  const router = useRouter();
+  const { demo, hasCompany, isCustom, exitDemo } = useVeille();
   const journey = JOURNEY.includes(path);
   return (
     <div className="mx-auto max-w-[1240px] px-4 pb-16 pt-3 sm:px-6">
@@ -98,7 +119,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
               Évaluation
             </Link>
             <Link href="/aujourdhui" className="rounded-full px-3.5 py-2 text-muted transition-colors hover:text-ink">
-              Ouvrir Veille
+              Ma veille
             </Link>
           </nav>
         ) : (
@@ -118,7 +139,29 @@ export default function Shell({ children }: { children: React.ReactNode }) {
           </>
         )}
       </header>
+      {!journey && demo && hasCompany && !isCustom && (
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-warn-bg px-4 py-2.5 text-sm text-warn-fg">
+          <span>
+            <b>Mode démo</b> : résultats précalculés sur 5 entreprises fictives, pas une analyse en direct.
+          </span>
+          <button
+            className="underline underline-offset-2"
+            onClick={() => {
+              exitDemo();
+              router.push("/");
+            }}
+          >
+            Quitter
+          </button>
+        </div>
+      )}
       <main>{children}</main>
+      <footer className="mt-20 flex items-center justify-center gap-4 text-xs text-muted/80">
+        <span>Veille · démonstration, aucun compte ni paiement réels</span>
+        <Link href="/demo" className="underline-offset-2 hover:text-ink hover:underline">
+          Mode démo
+        </Link>
+      </footer>
       <Drawer />
     </div>
   );

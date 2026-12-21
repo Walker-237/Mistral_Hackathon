@@ -4,18 +4,21 @@ import type { AnalysisResult, Docs, Profile } from "./types";
 
 export type PlanId = "decouverte" | "pro" | "equipe";
 
-/** Everything the visitor sets lives in this browser (localStorage). Nothing is sent anywhere, except the profile to /api/analyse. */
+/** Everything the visitor sets lives in this browser (localStorage). A profile is sent to /api/analyse for a run, and nowhere else. */
 export type Persisted = {
+  demo: boolean; // "Mode démo": the 5 fictional companies with precomputed results
   companyId: string;
-  custom: Profile | null;
+  customs: Profile[]; // companies created in the profile builder; each has its own results
   docs: Record<string, Docs>;
   results: Record<string, AnalysisResult>;
   plan: PlanId | null;
   paid: boolean;
+  runs: { day: string; count: number }; // live analyses started today (UTC day), 3 max
 };
 
-const KEY = "veille:v2";
-const DEFAULT: Persisted = { companyId: "nuageo", custom: null, docs: {}, results: {}, plan: null, paid: false };
+const KEY = "veille:v3";
+export const RUNS_PER_DAY = 3;
+const DEFAULT: Persisted = { demo: false, companyId: "", customs: [], docs: {}, results: {}, plan: null, paid: false, runs: { day: "", count: 0 } };
 
 let raw: string | null = null;
 let value: Persisted = DEFAULT;
@@ -53,11 +56,12 @@ export function update(fn: (p: Persisted) => Persisted) {
   listeners.forEach((l) => l());
 }
 
-/** Forget everything (profile, results, plan): used by "Recommencer". */
+/** Forget everything (profiles, results, plan): used by "Recommencer à zéro". Keeps the daily run counter. */
 export function resetAll() {
-  window.localStorage.removeItem(KEY);
-  listeners.forEach((l) => l());
+  update((p) => ({ ...DEFAULT, runs: p.runs }));
 }
+
+export const todayUtc = () => new Date().toISOString().slice(0, 10);
 
 /** false during server rendering and hydration, true afterwards: lets effects wait for the real localStorage values. */
 export function useHydrated(): boolean {

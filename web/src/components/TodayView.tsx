@@ -99,7 +99,7 @@ function ToVerify() {
 }
 
 export default function TodayView() {
-  const { company, tenders, stats, refDate, isCustom, result, openTender, demoProfiles, setCompany } = useVeille();
+  const { company, tenders, stats, refDate, isCustom, result, openTender } = useVeille();
   const picks = tenders.filter((t) => t.decision === "go");
 
   return (
@@ -128,28 +128,20 @@ export default function TodayView() {
           )}
         </motion.section>
 
-        {result?.fallbackOf && (
-          <motion.div variants={ITEM} className="rounded-[20px] bg-warn-bg p-5 text-sm leading-relaxed text-warn-fg">
-            <b>Aperçu, pas une analyse de votre profil.</b> L’analyse en direct n’est pas disponible sur ce serveur (aucune clé Mistral configurée). Vous voyez les résultats de l’entreprise exemple la plus proche de votre profil : {demoProfiles.find((p) => p.id === result.fallbackOf)?.name}.
-          </motion.div>
-        )}
-        {isCustom && !result?.fallbackOf && stats.scanned > 0 && (
-          <motion.p variants={ITEM} className="px-2 text-xs text-muted">
-            Analyse en direct sur les {stats.scanned} avis déjà lus par l’agent pour cette démonstration, pas sur toute la base BOAMP.
+        {isCustom && result && (
+          <motion.p variants={ITEM} className="px-2 text-xs leading-relaxed text-muted">
+            Analyse en direct du {fmtDate(result.at, { day: "numeric", month: "long" })} : {stats.scanned.toLocaleString("fr-FR")} avis BOAMP des 7 derniers jours lus, {(stats.scanned - stats.prefiltered).toLocaleString("fr-FR")} ont passé le pré-filtre, les {stats.analysed} plus pertinents ont été jugés par l’agent.
+            {result.partial && " L’analyse s’est arrêtée avant la fin (limite de temps ou d’erreur) : seuls ces avis ont été jugés."}
           </motion.p>
         )}
 
         {isCustom && tenders.length === 0 && (
           <motion.section variants={ITEM} className="card p-7 text-[15px] leading-relaxed">
             <h2 className="text-lg font-medium">Aucun avis analysé pour votre profil</h2>
-            <p className="mt-2 text-muted">Aucun des avis disponibles ne passe le pré-filtre (code CPV, zone, délai) pour ce profil. Relancez l’analyse après avoir élargi vos services ou votre zone, ou essayez une entreprise exemple.</p>
+            <p className="mt-2 text-muted">Aucun des {stats.scanned.toLocaleString("fr-FR")} avis lus ne passe le pré-filtre (code CPV, zone, délai) pour ce profil. Élargissez vos services ou votre zone, puis relancez l’analyse.</p>
             <div className="mt-4 flex flex-wrap gap-2">
               <Link href="/analyse" className="btn">Relancer l’analyse</Link>
-              {demoProfiles.map((p) => (
-                <button key={p.id} onClick={() => setCompany(p.id)} className="btn-ghost">
-                  {p.name}
-                </button>
-              ))}
+              <Link href="/entreprise" className="btn-ghost">Voir mon profil</Link>
             </div>
           </motion.section>
         )}

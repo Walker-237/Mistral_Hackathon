@@ -1,7 +1,10 @@
 import CompanyView from "@/components/CompanyView";
-
-export const metadata = { title: "Mon entreprise · Veille" };
+import RequireCompany from "@/components/RequireCompany";
 
 export default function Page() {
-  return <CompanyView />;
+  return (
+    <RequireCompany>
+      <CompanyView />
+    </RequireCompany>
+  );
 }

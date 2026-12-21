@@ -1,7 +1,11 @@
+export const metadata = { title: "Veille" };
 import TodayView from "@/components/TodayView";
-
-export const metadata = { title: "Aujourd’hui · Veille" };
+import RequireCompany from "@/components/RequireCompany";
 
 export default function Page() {
-  return <TodayView />;
+  return (
+    <RequireCompany>
+      <TodayView />
+    </RequireCompany>
+  );
 }

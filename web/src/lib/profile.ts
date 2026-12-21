@@ -65,7 +65,7 @@ export const slug = (s: string) =>
 export const GENERIC = new Set([
   "bâtiment", "bâtiments", "batiment", "batiments", "public", "publics", "publique", "publiques", "service", "services", "prestation", "prestations",
   "travaux", "entretien", "locaux", "remise", "après", "apres", "fourniture", "fournitures", "marché", "marchés", "réalisation", "mission", "missions",
-  "gestion", "ensemble", "divers", "autres", "général", "générale", "collectivité", "collectivités", "professionnel", "professionnels", "spécialisé", "spécialisés",
+  "construction", "constructions", "aménagement", "aménagements", "opération", "projet", "commande", "gestion", "ensemble", "divers", "autres", "général", "générale", "collectivité", "collectivités", "professionnel", "professionnels", "spécialisé", "spécialisés",
 ]);
 
 const words = (s: string, keepGeneric = false) => s.toLowerCase().split(/[^a-zà-ÿœ]+/).filter((w) => w.length >= 5 && !STOP.has(w) && (keepGeneric || !GENERIC.has(w)));
@@ -113,13 +113,16 @@ export type ProfileForm = {
   maxContract: string;
   certs: string[];
   refs: Record<string, string>;
+  /** CPV chips shown at the end of onboarding ("909 Services de nettoyage" or just "909"); the leading digits are the prefix. */
+  cpv?: string[];
 };
 
 export function buildProfile(f: ProfileForm): Profile {
   const presets = SERVICE_PRESETS.filter((p) => f.services.includes(p.label));
   const typed = f.services.filter((s) => !presets.some((p) => p.label === s));
   const hinted = fromServices(typed);
-  let cpv = [...new Set([...presets.flatMap((p) => p.cpv), ...hinted.cpv])];
+  const chosen = f.cpv ? [...new Set(f.cpv.map((c) => /^\d{2,8}/.exec(c.trim())?.[0]).filter((c): c is string => Boolean(c)))] : null;
+  let cpv = chosen ?? [...new Set([...presets.flatMap((p) => p.cpv), ...hinted.cpv])];
   let kw = [...new Set([...presets.flatMap((p) => p.kw), ...hinted.kw])].slice(0, 14);
   if (!kw.length) kw = [...new Set(typed.flatMap((s) => words(s, true)))].slice(0, 14); // only generic words typed: better than nothing
   cpv = cpv.slice(0, 20);

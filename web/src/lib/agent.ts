@@ -3,6 +3,7 @@
 import spec from "../../data/agent_spec.json";
 import type { LiveTender } from "./boamp";
 import type { Profile } from "./types";
+import { GENERIC } from "./profile";
 
 type Extraction = {
   estimated_value_eur?: number | null;
@@ -46,15 +47,35 @@ export function amountRule(ex: Extraction, p: Profile): ["block" | "verify", str
 }
 
 // ---- prefilter.py + baseline.py ----
+const lc = (x: string | null | undefined) => (x ?? "").toLowerCase();
+/** Keywords that identify a trade: single generic words (construction, bâtiment, travaux, service…) are ignored. */
+const distinctive = (kws: string[]) => kws.filter((k) => !GENERIC.has(k.toLowerCase()));
+/** Does the company do works (CPV 45)? Yes if it has a 45 code, or if no code is set and a service reads like works. */
+const WORKS_SERVICE = /travaux|r[ée]novation|peinture|pl[âa]tr|menuiserie|ma[çc]onnerie|plomberie|[ée]lectricit|couverture|isolation|construction|gros [œo]uvre|second [œo]uvre/i;
+function doesWorks(p: Profile): boolean {
+  const cpv = p.prefilter!.cpv_prefixes;
+  return cpv.length ? cpv.some((c) => c.startsWith("45") || "45".startsWith(c)) : p.services.some((s) => WORKS_SERVICE.test(s));
+}
+
+/** What the notice is about vs what the company does: CPV first, distinctive keywords only for notices without a code. null = in scope. */
+export function scope(t: LiveTender, p: Profile): string | null {
+  const cfg = p.prefilter!;
+  const kws = distinctive(cfg.include_keywords);
+  const inTitle = kws.some((k) => lc(t.objet).includes(k.toLowerCase()));
+  if (t.cpv) {
+    // A works notice (CPV 45) is out for a services company, whatever its title says.
+    if (t.cpv.startsWith("45") && !doesWorks(p)) return `hors périmètre (travaux, CPV ${t.cpv})`;
+    if (cfg.cpv_prefixes.length) return cfg.cpv_prefixes.some((x) => t.cpv!.startsWith(x)) ? null : `hors périmètre (CPV ${t.cpv})`;
+    // No code on the company side (only free-text services): distinctive keywords in the title decide.
+    return inTitle ? null : "hors périmètre (aucun mot-clé distinctif dans l'objet)";
+  }
+  return inTitle ? null : "hors périmètre (pas de CPV, aucun mot-clé distinctif dans l'objet)";
+}
+
 export function prefilter(t: LiveTender, p: Profile, nowMs: number): string | null {
   const cfg = p.prefilter!;
-  if (t.cpv) {
-    // A company with no CPV prefix (only free-text services) cannot be filtered by code: keywords decide, as for notices without a code.
-    if (cfg.cpv_prefixes.length && !cfg.cpv_prefixes.some((x) => t.cpv!.startsWith(x))) return `hors périmètre (CPV ${t.cpv})`;
-    if (!cfg.cpv_prefixes.length && !cfg.include_keywords.some((k) => (t.objet ?? "").toLowerCase().includes(k.toLowerCase()))) return "hors périmètre (aucun mot-clé dans l'objet)";
-  } else if (!cfg.include_keywords.some((k) => (t.objet ?? "").toLowerCase().includes(k.toLowerCase()))) {
-    return "hors périmètre (pas de CPV, aucun mot-clé dans l'objet)";
-  }
+  const out = scope(t, p);
+  if (out) return out;
   if (t.deadline) {
     const dl = Date.parse(t.deadline);
     if (!Number.isNaN(dl) && dl < nowMs + cfg.min_days_to_deadline * 86_400_000) return "date limite trop proche ou dépassée";
@@ -64,10 +85,10 @@ export function prefilter(t: LiveTender, p: Profile, nowMs: number): string | nu
 
 export function baselineGo(t: LiveTender, p: Profile): boolean {
   const cfg = p.prefilter!;
-  const objet = (t.objet ?? "").toLowerCase();
-  const text = (t.text ?? "").toLowerCase();
+  const objet = lc(t.objet);
+  const text = lc(t.text);
   if (cfg.exclude_keywords.some((k) => objet.includes(k.toLowerCase()))) return false;
-  return cfg.include_keywords.some((k) => objet.includes(k.toLowerCase()) || text.includes(k.toLowerCase()));
+  return distinctive(cfg.include_keywords).some((k) => objet.includes(k.toLowerCase()) || text.includes(k.toLowerCase()));
 }
 
 // ---- decide.py ----
@@ -233,7 +254,8 @@ export function relevance(t: LiveTender, p: Profile): number {
   const objet = (t.objet ?? "").toLowerCase();
   const text = (t.text ?? "").toLowerCase();
   const cpvLen = t.cpv ? Math.max(0, ...cfg.cpv_prefixes.filter((x) => t.cpv!.startsWith(x)).map((x) => x.length)) : 0;
-  const inTitle = cfg.include_keywords.filter((k) => objet.includes(k.toLowerCase())).length;
-  const inText = cfg.include_keywords.filter((k) => text.includes(k.toLowerCase())).length;
+  const kws = distinctive(cfg.include_keywords);
+  const inTitle = kws.filter((k) => objet.includes(k.toLowerCase())).length;
+  const inText = kws.filter((k) => text.includes(k.toLowerCase())).length;
   return cpvLen * 2 + inTitle * 3 + inText;
 }

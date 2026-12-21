@@ -1,4 +1,4 @@
-import { analyze, baselineGo, prefilter, relevance } from "@/lib/agent";
+import { analyze, baselineGo, prefilter, relevance, scope } from "@/lib/agent";
 import { BoampError, fetchPage, normalize, type LiveTender, type RawRecord } from "@/lib/boamp";
 import { decisionToTender } from "@/lib/data";
 import { sanitizeProfile } from "@/lib/profile";
@@ -132,7 +132,7 @@ export async function POST(req: Request) {
           scanned: notices.length,
           prefiltered: notices.length - passing.length,
           analysed: tenders.length,
-          keywordMatches: notices.filter((t) => baselineGo(t, profile)).length,
+          keywordMatches: notices.filter((t) => scope(t, profile) === null).length, // same logic as the pre-filter: CPV first, distinctive keywords otherwise
           go: tenders.filter((t) => t.decision === "go").length,
           verify: tenders.filter((t) => t.status === "verify").length,
           noGo: tenders.filter((t) => t.decision === "no-go").length,

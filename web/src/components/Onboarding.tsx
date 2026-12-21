@@ -9,7 +9,7 @@ import SimBanner from "./SimBanner";
 import { useVeille } from "./VeilleProvider";
 import { emptyDocs } from "@/lib/docs";
 import { fmtEur } from "@/lib/format";
-import { buildProfile, CERT_SUGGESTIONS, DEPT_PRESETS, DEPT_RE, EXCLUDED_SUGGESTIONS, MAX_SECTORS, SECTORS, cleanSector, sectorsOf, SERVICE_PRESETS, type ProfileForm } from "@/lib/profile";
+import { buildProfile, fromServices, SERVICE_PRESETS as PRESETS_FOR_CPV, CERT_SUGGESTIONS, DEPT_PRESETS, DEPT_RE, EXCLUDED_SUGGESTIONS, MAX_SECTORS, SECTORS, cleanSector, sectorsOf, SERVICE_PRESETS, type ProfileForm } from "@/lib/profile";
 import type { Docs } from "@/lib/types";
 
 type Form = ProfileForm & { docs: Docs };
@@ -118,6 +118,8 @@ export default function Onboarding() {
   // Near-miss exclusions suggested by Mistral once the services are known (one call per distinct list of services).
   const [sug, setSug] = useState<{ for: string; state: "loading" | "done" | "none" } | null>(null);
   const exclTouched = useRef(false);
+  const cpvFor = useRef("");
+  const [cpvLoading, setCpvLoading] = useState(false);
   const [f, setF] = useState<Form>({ name: "", description: "", services: [], excluded: [], regions: [], remote: false, team: "", revenue: "", maxContract: "", certs: [], refs: {}, docs: emptyDocs() });
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setF((o) => ({ ...o, [k]: v }));
 
@@ -242,6 +244,23 @@ export default function Onboarding() {
         body: <DocsEditor docs={f.docs} onChange={(d) => set("docs", d)} refDate={refDate} />,
       },
       {
+        title: "Codes marchés publics détectés",
+        hint: "Veille cherche d’abord les avis dont le code (CPV) correspond à vos services. Retirez ce qui ne vous concerne pas, ajoutez un code si vous le connaissez.",
+        error: (f.cpv ?? []).length === 0 && !cpvLoading ? "Gardez ou ajoutez au moins un code, sinon Veille ne peut pas cibler vos avis." : null,
+        body: (
+          <div>
+            {cpvLoading && <p className="mb-3 text-center text-sm text-muted">Veille associe vos services aux codes CPV…</p>}
+            <TagInput
+              value={f.cpv ?? []}
+              onChange={(v) => set("cpv", v)}
+              placeholder="Ajouter un code CPV (2 à 8 chiffres), ex. 909"
+              validate={(v) => (/^\d{2,8}(\s.*)?$/.test(v) ? null : "Un code CPV commence par 2 à 8 chiffres (ex. 909).")}
+              autoFocus={false}
+            />
+          </div>
+        ),
+      },
+      {
         title: "Tout est prêt ?",
         hint: "Veille va lire les avis pour cette entreprise. Le profil suit le même format que les entreprises exemples.",
         error: null,
@@ -264,7 +283,7 @@ export default function Onboarding() {
         ),
       },
     ],
-    [f, tried, refDate, sug?.state],
+    [f, tried, refDate, sug?.state, cpvLoading],
   );
 
   const s = steps[step];
@@ -285,6 +304,24 @@ export default function Onboarding() {
       .catch(() => setSug({ for: key, state: "none" }));
   }
 
+  /** Maps the services to CPV prefixes with one Mistral call (falls back to the built-in mapping), shown as editable chips. */
+  function detectCpv(services: string[]) {
+    const key = services.join("|").toLowerCase();
+    if (cpvFor.current === key) return;
+    cpvFor.current = key;
+    const presets = PRESETS_FOR_CPV.filter((p) => services.includes(p.label));
+    const fallback = [...new Set([...presets.flatMap((p) => p.cpv), ...fromServices(services.filter((x) => !presets.some((p) => p.label === x))).cpv])];
+    setCpvLoading(true);
+    set("cpv", fallback);
+    fetch("/api/cpv", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ services }) })
+      .then((r) => (r.ok ? r.json() : { cpv: [] }))
+      .then((j: { cpv?: string[] }) => {
+        if (cpvFor.current === key && Array.isArray(j.cpv) && j.cpv.length) set("cpv", j.cpv.slice(0, 8));
+      })
+      .catch(() => {})
+      .finally(() => cpvFor.current === key && setCpvLoading(false));
+  }
+
   function next() {
     if (s.error) {
       setTried(true);
@@ -297,6 +334,7 @@ export default function Onboarding() {
       return;
     }
     if (step === 2) suggestExclusions(f.services);
+    if (step === 8) detectCpv(f.services);
     setDir(1);
     setStep(step + 1);
     setMaxStep((m) => Math.max(m, step + 1));

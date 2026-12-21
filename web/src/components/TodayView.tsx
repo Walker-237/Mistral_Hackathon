@@ -122,7 +122,7 @@ export default function TodayView() {
           </div>
           {(!isCustom || result) && (
             <p className="mt-6 border-t border-line pt-5 text-[15px] text-muted">
-              J’ai lu <b className="font-medium text-ink">{stats.scanned}</b> avis. <b className="font-medium text-ink">{stats.keywordMatches}</b> contenaient vos mots-clés.{" "}
+              J’ai lu <b className="font-medium text-ink">{stats.scanned}</b> avis. <b className="font-medium text-ink">{stats.keywordMatches}</b> {isCustom ? "correspondaient à votre métier (codes ou mots-clés)." : "contenaient vos mots-clés."}{" "}
               <b className="font-medium text-ink">{picks.length}</b> valent la peine.
             </p>
           )}

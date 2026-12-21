@@ -57,3 +57,7 @@ Model `mistral-small-latest`, 350 tokens max, 10 requests/minute/IP (in memory, 
 - Pre-filter from free text: a hand-typed service is mapped to CPV prefixes and keywords (`fromServices` in `src/lib/profile.ts`, e.g. nettoyage → 909). Generic words (`GENERIC`: publics, service, prestations, travaux, bâtiments…) are never used as keywords, on the client or when the API route re-validates a saved profile.
 - Onboarding: every list step has an "Ajouter" input (services, exclusions, certifications, sectors, documents). "Ce que vous ne faites pas" is optional: after the services step, `/api/suggest` makes one small Mistral call (key server-side, 6 req/min/IP, `max_tokens` 200) for 4–6 near-miss exclusions, shown as removable chips. Skipping changes nothing in the decision prompt or rules.
 - The "Demandez à Veille" suggestion chips are built from the company's own results.
+
+## Pre-filter (live analysis)
+
+CPV first. At the end of onboarding one small Mistral call (`/api/cpv`) maps the services to CPV prefixes, shown as editable chips and saved in the profile (built-in mapping as fallback). A notice with a code is kept only if the code matches a company prefix; notices with a works code (45…) are dropped unless the company does works. Keywords are a fallback for notices without a code only, and only distinctive ones (`GENERIC` in `src/lib/profile.ts` lists the ignored words: construction, bâtiment, public, travaux, prestation, service, marché…). The "mots-clés" counter on Aujourd'hui uses the same scope logic.

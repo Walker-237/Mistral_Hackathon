@@ -53,7 +53,7 @@ export default function AskVeille() {
       </h2>
       <div className="mt-3 flex flex-wrap gap-2">
         {CHIPS.map((c) => (
-          <button key={c} onClick={() => ask(c)} disabled={busy} className="rounded-full border border-black/10 bg-white/50 px-3 py-1.5 text-left text-xs text-ink/80 transition-colors hover:bg-white disabled:opacity-50">
+          <button key={c} onClick={() => ask(c)} disabled={busy} className="rounded-full border border-ink/10 bg-card/50 px-3 py-1.5 text-left text-xs text-ink/80 transition-colors hover:bg-card disabled:opacity-50">
             {c}
           </button>
         ))}
@@ -76,8 +76,8 @@ export default function AskVeille() {
         }}
         className="mt-4 flex items-center gap-2"
       >
-        <input type="text" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Posez une question sur vos avis…" maxLength={400} className="!rounded-full !border-white/70 !bg-white/70 !py-2.5 !text-sm" aria-label="Votre question" />
-        <button type="submit" disabled={busy || !q.trim()} className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-ink text-white disabled:opacity-30" aria-label="Envoyer">
+        <input type="text" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Posez une question sur vos avis…" maxLength={400} className="!rounded-full !border-card/70 !bg-card/70 !py-2.5 !text-sm" aria-label="Votre question" />
+        <button type="submit" disabled={busy || !q.trim()} className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-ink text-on-ink disabled:opacity-30" aria-label="Envoyer">
           <ArrowUp size={16} />
         </button>
       </form>

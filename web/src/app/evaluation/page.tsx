@@ -26,7 +26,7 @@ function Table({ set }: { set: EvalSet }) {
     <section className="card p-6">
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="text-lg font-medium">{meta.title}</h2>
-        <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${clean ? "bg-go-bg text-go-fg" : "bg-warn-bg text-warn-fg"}`}>{meta.tag}</span>
+        <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${clean ? "bg-accent-tint text-accent-ink" : "bg-warn-bg text-warn-fg"}`}>{meta.tag}</span>
         <span className="ml-auto text-xs text-muted">
           {set.pairs} paires · {set.go} GO · {set.pairs - set.go} NO-GO
         </span>
@@ -56,7 +56,7 @@ function Table({ set }: { set: EvalSet }) {
                         {s.agree}/{s.n} ({pct(s.agree, s.n)})
                       </span>
                       <span className="hidden h-1.5 w-28 rounded-full bg-page sm:block">
-                        <span className={`block h-full rounded-full ${agent ? "bg-go-fg" : "bg-ink/25"}`} style={{ width: `${(s.agree / s.n) * 100}%` }} />
+                        <span className={`block h-full rounded-full ${agent ? "bg-accent" : "bg-ink/25"}`} style={{ width: `${(s.agree / s.n) * 100}%` }} />
                       </span>
                     </div>
                   </td>
@@ -149,7 +149,7 @@ export default function EvaluationPage() {
         <Table key={s.id} set={s} />
       ))}
 
-      <section className="rounded-[20px] border border-dashed border-[#d6d6db] p-5">
+      <section className="rounded-[20px] border border-dashed border-line-strong p-5">
         <div className="flex items-center gap-2">
           <h2 className="text-lg font-medium">Jeu de validation · second étiqueteur</h2>
           <span className="rounded-full bg-nogo-bg px-2.5 py-0.5 text-xs text-nogo-fg">en attente</span>

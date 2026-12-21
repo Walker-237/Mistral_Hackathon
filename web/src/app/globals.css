@@ -1,17 +1,43 @@
 @import "tailwindcss";
 
+/* All colours live here. Components use these tokens (bg-card, text-muted, ...), never hex values. */
 @theme {
-  --color-page: #f2f2f4;
-  --color-line: #ececee;
-  --color-ink: #0d0d0d;
-  --color-muted: #6e6e80;
-  --color-go-bg: #e7f4ec;
-  --color-go-fg: #166534;
-  --color-warn-bg: #fef3e2;
+  /* surfaces and text */
+  --color-page: #f6f3ee;
+  --color-card: #fffdf9;
+  --color-line: #eae4da;
+  --color-line-strong: #d9d0c2;
+  --color-ink: #1c1814;
+  --color-on-ink: #fffdf9; /* text on ink (primary buttons, dark cards) */
+  --color-muted: #6f665c; /* spec #7A7066 is 4.37:1 on the page, below WCAG AA; this is 5.09:1 */
+
+  /* brand accent (sand) */
+  --color-accent: #b8854c; /* fills, borders, active nav pill: pair with ink text (5.46:1), never cream text (3.18:1) */
+  --color-accent-tint: #f3e6d3;
+  --color-accent-ink: #7f5628; /* accent as text, links, focus ring: 5.81:1 on the page */
+
+  /* statuses */
+  --color-go-bg: #e6f2e8;
+  --color-go-fg: #2f6b3a;
+  --color-warn-bg: #fbebd3;
   --color-warn-fg: #8a5a12;
-  --color-nogo-bg: #f0f0f0;
-  --color-nogo-fg: #5d5d6b;
+  --color-nogo-bg: #efebe5;
+  --color-nogo-fg: #6b6259;
   --color-urgent: #b42318;
+  --color-found: #22c55e; /* the mascot's "found a GO" halo: the only green besides GO badges */
+
+  /* the mascot */
+  --color-orb-hi: #fff1d8;
+  --color-orb-mid: #e6c08a;
+  --color-orb-low: #b8854c;
+  --color-orb-edge: #7a5228;
+  --color-orb-eye: #ffffff;
+
+  /* glass layers and background light */
+  --glass-bg: rgb(255 253 249 / 0.7);
+  --glass-border: rgb(234 228 218 / 0.8);
+  --color-blob: #ead9bf;
+
   --font-sans: var(--font-inter), system-ui, sans-serif;
 }
 
@@ -26,8 +52,13 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+:focus-visible {
+  outline: 2px solid var(--color-accent-ink);
+  outline-offset: 2px;
+}
+
 .card {
-  background: #fff;
+  background: var(--color-card);
   border: 1px solid var(--color-line);
   border-radius: 20px;
 }
@@ -39,15 +70,12 @@ body {
   gap: 0.5rem;
   border-radius: 999px;
   background: var(--color-ink);
-  color: #fff;
+  color: var(--color-on-ink);
   padding: 0.6rem 1.15rem;
   font-size: 0.875rem;
   font-weight: 500;
-  transition: opacity 0.15s, transform 0.15s;
 }
 .btn:hover { opacity: 0.85; }
-.btn:active, .btn-ghost:active { transform: scale(0.96); }
-.btn, .btn-ghost { transition: opacity 0.15s, transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.15s; }
 .btn:disabled { opacity: 0.35; cursor: not-allowed; }
 .btn-ghost {
   display: inline-flex;
@@ -55,44 +83,36 @@ body {
   gap: 0.4rem;
   border-radius: 999px;
   border: 1px solid var(--color-line);
-  background: #fff;
+  background: var(--color-card);
   padding: 0.5rem 1rem;
   font-size: 0.875rem;
-  transition: background 0.15s;
 }
-.btn-ghost:hover { background: #f7f7f8; }
+.btn-ghost:hover { background: var(--color-accent-tint); }
+.btn:active, .btn-ghost:active { transform: scale(0.96); }
+.btn, .btn-ghost { transition: opacity 0.15s, transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.15s; }
 
 input[type="text"], input[type="number"], input[type="date"], textarea {
   width: 100%;
   border: 1px solid var(--color-line);
-  background: #fff;
+  background: var(--color-card);
   border-radius: 14px;
   padding: 0.75rem 1rem;
   font-size: 1rem;
   outline: none;
   transition: border-color 0.15s;
 }
-input:focus, textarea:focus { border-color: #b9b9c3; }
-
-/* Veille is a soft green orb; Framer Motion animates it (see Orb.tsx). */
-.orb {
-  border-radius: 999px;
-  background:
-    radial-gradient(circle at 32% 28%, rgb(255 255 255 / 0.9) 0, rgb(255 255 255 / 0) 34%),
-    radial-gradient(circle at 50% 55%, #6fdc8c 0%, #2fae5e 55%, #1b7d44 100%);
-  box-shadow: 0 0 0 8px rgb(47 174 94 / 0.08), 0 0 0 18px rgb(47 174 94 / 0.045), 0 16px 40px -8px rgb(47 174 94 / 0.45);
-}
+input:focus, textarea:focus { border-color: var(--color-accent); outline: 2px solid var(--color-accent-ink); outline-offset: 1px; }
 
 /* Glass: floating layers only (top nav, drawer, menus, ask bar). */
 .glass {
-  background: rgb(255 255 255 / 0.62);
-  -webkit-backdrop-filter: blur(18px) saturate(1.5);
-  backdrop-filter: blur(18px) saturate(1.5);
-  border: 1px solid rgb(255 255 255 / 0.75);
-  box-shadow: 0 0 0 1px rgb(13 13 13 / 0.05), 0 10px 30px -14px rgb(13 13 13 / 0.16);
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
+  border: 1px solid var(--glass-border);
+  box-shadow: 0 0 0 1px rgb(28 24 20 / 0.04), 0 10px 30px -14px rgb(28 24 20 / 0.18);
 }
 
-/* Soft background light so the glass has something to blur. */
+/* Soft sand light behind the page, so the glass has something to blur. */
 body::before {
   content: "";
   position: fixed;
@@ -101,9 +121,9 @@ body::before {
   z-index: -1;
   pointer-events: none;
   background:
-    radial-gradient(40vw 34vw at 12% 8%, rgb(47 174 94 / 0.17), transparent 70%),
-    radial-gradient(36vw 30vw at 88% 30%, rgb(120 132 165 / 0.16), transparent 70%),
-    radial-gradient(30vw 26vw at 50% 95%, rgb(47 174 94 / 0.09), transparent 70%);
+    radial-gradient(40vw 34vw at 12% 8%, color-mix(in srgb, var(--color-blob) 70%, transparent), transparent 70%),
+    radial-gradient(36vw 30vw at 88% 30%, color-mix(in srgb, var(--color-blob) 45%, transparent), transparent 70%),
+    radial-gradient(30vw 26vw at 50% 95%, color-mix(in srgb, var(--color-blob) 40%, transparent), transparent 70%);
   filter: blur(30px);
 }
 
@@ -111,3 +131,11 @@ body::before {
   * { transition-duration: 0.01ms !important; animation: none !important; }
 }
 
+/* mascot details (see VeilleOrb.tsx) */
+:root {
+  --orb-shadow: rgb(28 24 20 / 0.3);
+  --orb-rim-dark: rgb(122 82 40 / 0.38);
+  --orb-rim-light: rgb(255 241 216 / 0.65);
+  --orb-specular: rgb(255 255 255 / 0.8);
+  --orb-eye-glow: rgb(255 255 255 / 0.8);
+}

@@ -5,7 +5,7 @@ import { motion } from "framer-motion";
 import { CalendarDays, FileWarning, ListChecks } from "lucide-react";
 import { useVeille } from "./VeilleProvider";
 import AskVeille from "./AskVeille";
-import Orb from "./Orb";
+import VeilleOrb from "./VeilleOrb";
 import { Deadline, StatusBadge } from "./Badges";
 import { docIssues } from "@/lib/docs";
 import { daysBetween, fmtDate } from "@/lib/format";
@@ -36,10 +36,10 @@ function WeekStrip() {
         {days.map((d) => {
           const n = count(d);
           return (
-            <div key={iso(d)} className={`rounded-xl py-2 ${n ? "bg-ink text-white" : "bg-page"}`}>
-              <div className={`text-[10px] uppercase ${n ? "text-white/60" : "text-muted"}`}>{d.toLocaleDateString("fr-FR", { weekday: "short", timeZone: "UTC" }).slice(0, 3)}</div>
+            <div key={iso(d)} className={`rounded-xl py-2 ${n ? "bg-ink text-on-ink" : "bg-page"}`}>
+              <div className={`text-[10px] uppercase ${n ? "text-on-ink/60" : "text-muted"}`}>{d.toLocaleDateString("fr-FR", { weekday: "short", timeZone: "UTC" }).slice(0, 3)}</div>
               <div className="text-sm font-medium">{d.getUTCDate()}</div>
-              <div className={`mx-auto mt-1 h-1 w-1 rounded-full ${n ? "bg-white" : "bg-transparent"}`} />
+              <div className={`mx-auto mt-1 h-1 w-1 rounded-full ${n ? "bg-card" : "bg-transparent"}`} />
             </div>
           );
         })}
@@ -107,7 +107,7 @@ export default function TodayView() {
       <motion.div className="space-y-5" initial="hidden" animate="show" variants={{ show: { transition: { staggerChildren: 0.07, delayChildren: 0.05 } } }}>
         <motion.section variants={ITEM} className="card p-7 sm:p-9">
           <div className="flex flex-col items-start gap-6 sm:flex-row sm:items-center">
-            <Orb size={104} />
+            <VeilleOrb size="md" interactive foundKey={picks.length > 0 ? 1 : 0} />
             <div className="min-w-0">
               <p className="text-sm text-muted">Données au {fmtDate(refDate, { day: "numeric", month: "long", year: "numeric" })}</p>
               <h1 className="mt-1 text-[34px] font-light leading-tight tracking-tight sm:text-[40px]">Bonjour {company.name}</h1>

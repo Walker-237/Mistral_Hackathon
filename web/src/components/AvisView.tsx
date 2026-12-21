@@ -34,9 +34,9 @@ export default function AvisView() {
       </p>
 
       <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex gap-1 overflow-x-auto rounded-full border border-line bg-white p-1">
+        <div className="flex gap-1 overflow-x-auto rounded-full border border-line bg-card p-1">
           {FILTERS.map((f) => (
-            <button key={f.id} onClick={() => setFilter(f.id)} className={`whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm transition-colors ${filter === f.id ? "bg-ink text-white" : "text-muted hover:text-ink"}`}>
+            <button key={f.id} onClick={() => setFilter(f.id)} className={`whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm transition-colors ${filter === f.id ? "bg-ink text-on-ink" : "text-muted hover:text-ink"}`}>
               {f.label} <span className="opacity-60">{counts[f.id]}</span>
             </button>
           ))}
@@ -49,7 +49,7 @@ export default function AvisView() {
 
       <div className="mt-4 space-y-2">
         {shown.map((t) => (
-          <button key={t.key} onClick={() => openTender(t)} className="card group flex w-full flex-col gap-3 p-4 text-left transition-colors hover:border-[#d8d8dc] sm:flex-row sm:items-center sm:gap-5 sm:px-5">
+          <button key={t.key} onClick={() => openTender(t)} className="card group flex w-full flex-col gap-3 p-4 text-left transition-colors hover:border-line-strong sm:flex-row sm:items-center sm:gap-5 sm:px-5">
             <span className="w-[92px] shrink-0">
               <StatusBadge status={t.status} />
             </span>

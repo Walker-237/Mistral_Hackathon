@@ -6,7 +6,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Check, ChevronDown, Plus } from "lucide-react";
 import { useVeille } from "./VeilleProvider";
 import Drawer from "./Drawer";
-import Orb from "./Orb";
+import VeilleOrb from "./VeilleOrb";
 
 const NAV = [
   { href: "/aujourdhui", label: "Aujourd’hui" },
@@ -31,14 +31,14 @@ function Switcher() {
   const [open, setOpen] = useState(false);
   if (!hasCompany)
     return (
-      <Link href="/offres" className="btn-ghost !bg-white/70">
+      <Link href="/offres" className="btn-ghost !bg-card/70">
         <Plus size={15} /> Créer ma veille
       </Link>
     );
   return (
     <div className="relative">
-      <button onClick={() => setOpen((o) => !o)} className="btn-ghost !bg-white/70 !pl-1.5" aria-haspopup="listbox" aria-expanded={open}>
-        <span className="grid h-7 w-7 place-items-center rounded-full bg-ink text-[11px] font-semibold text-white">{initials(company.name)}</span>
+      <button onClick={() => setOpen((o) => !o)} className="btn-ghost !bg-card/70 !pl-1.5" aria-haspopup="listbox" aria-expanded={open}>
+        <span className="grid h-7 w-7 place-items-center rounded-full bg-ink text-[11px] font-semibold text-on-ink">{initials(company.name)}</span>
         <span className="hidden max-w-[10rem] truncate sm:block">{company.name}</span>
         <ChevronDown size={15} className="text-muted" />
       </button>
@@ -62,9 +62,9 @@ function Switcher() {
                     setCompany(p.id);
                     setOpen(false);
                   }}
-                  className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left hover:bg-white/70"
+                  className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left hover:bg-card/70"
                 >
-                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white text-xs font-semibold ring-1 ring-line">{initials(p.name)}</span>
+                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-card text-xs font-semibold ring-1 ring-line">{initials(p.name)}</span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-medium">{p.name}</span>
                     <span className="block truncate text-xs text-muted">{p.custom ? "Analyse en direct" : "Résultats précalculés · " + p.sector}</span>
@@ -72,7 +72,7 @@ function Switcher() {
                   {p.id === company.id && <Check size={16} />}
                 </button>
               ))}
-              <Link href={paid ? "/bienvenue" : "/offres"} onClick={() => setOpen(false)} className="mt-1 flex items-center gap-2 rounded-xl border-t border-black/5 px-3 py-2.5 text-sm text-muted hover:text-ink">
+              <Link href={paid ? "/bienvenue" : "/offres"} onClick={() => setOpen(false)} className="mt-1 flex items-center gap-2 rounded-xl border-t border-ink/5 px-3 py-2.5 text-sm text-muted hover:text-ink">
                 <Plus size={15} /> Ajouter une entreprise
               </Link>
               {demo && (
@@ -98,7 +98,7 @@ function Switcher() {
 function Logo() {
   return (
     <Link href="/" className="flex items-center gap-2 pl-2 text-lg font-semibold tracking-tight">
-      <Orb size={20} still />
+      <VeilleOrb size="sm" />
       Veille
     </Link>
   );
@@ -128,8 +128,8 @@ export default function Shell({ children }: { children: React.ReactNode }) {
               {NAV.map((n) => {
                 const active = path.startsWith(n.href);
                 return (
-                  <Link key={n.href} href={n.href} className={`relative whitespace-nowrap rounded-full px-4 py-1.5 text-sm transition-colors ${active ? "text-white" : "text-muted hover:text-ink"}`}>
-                    {active && <motion.span layoutId="nav-pill" className="absolute inset-0 rounded-full bg-ink" transition={{ type: "spring", stiffness: 480, damping: 36 }} />}
+                  <Link key={n.href} href={n.href} className={`relative whitespace-nowrap rounded-full px-4 py-1.5 text-sm transition-colors ${active ? "text-ink" : "text-muted hover:text-ink"}`}>
+                    {active && <motion.span layoutId="nav-pill" className="absolute inset-0 rounded-full bg-accent" transition={{ type: "spring", stiffness: 480, damping: 36 }} />}
                     <span className="relative z-10">{n.label}</span>
                   </Link>
                 );
@@ -156,7 +156,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
         </div>
       )}
       <main>{children}</main>
-      <footer className="mt-20 flex items-center justify-center gap-4 text-xs text-muted/80">
+      <footer className="mt-20 flex items-center justify-center gap-4 text-xs text-muted">
         <span>Veille · démonstration, aucun compte ni paiement réels</span>
         <Link href="/demo" className="underline-offset-2 hover:text-ink hover:underline">
           Mode démo

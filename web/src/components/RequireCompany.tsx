@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import Orb from "./Orb";
+import VeilleOrb from "./VeilleOrb";
 import { useVeille } from "./VeilleProvider";
 import { useHydrated } from "@/lib/store";
 
@@ -13,7 +13,7 @@ export default function RequireCompany({ children }: { children: React.ReactNode
   if (hasCompany) return <>{children}</>;
   return (
     <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="mx-auto flex max-w-md flex-col items-center pt-12 text-center">
-      <Orb size={96} />
+      <VeilleOrb size="md" mood="sleepy" interactive />
       <h1 className="mt-10 text-[32px] font-light tracking-tight">Aucune veille pour l’instant</h1>
       <p className="mt-2 text-[15px] text-muted">Créez le profil de votre entreprise : Veille lira les avis publiés cette semaine et vous dira lesquels valent la peine.</p>
       <Link href="/offres" className="btn mt-7 !px-6 !py-3">

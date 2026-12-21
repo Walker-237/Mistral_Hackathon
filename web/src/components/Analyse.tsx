@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Check } from "lucide-react";
-import Orb from "./Orb";
+import VeilleOrb from "./VeilleOrb";
 import SimBanner from "./SimBanner";
 import { StatusBadge } from "./Badges";
 import { useVeille } from "./VeilleProvider";
@@ -196,8 +196,8 @@ export default function Analyse() {
 
   const pct = total ? (done / total) * 100 : 0;
   const step = (ok: boolean, active: boolean, label: React.ReactNode) => (
-    <li className={`flex items-center gap-3 text-left text-[15px] ${ok || active ? "text-ink" : "text-muted/60"}`}>
-      <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-full ${ok ? "bg-go-fg text-white" : active ? "border-2 border-ink/20 border-t-ink" : "border border-black/10"}`}>
+    <li className={`flex items-center gap-3 text-left text-[15px] ${ok || active ? "text-ink" : "text-muted"}`}>
+      <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-full ${ok ? "bg-ink text-on-ink" : active ? "border-2 border-ink/20 border-t-ink" : "border border-ink/10"}`}>
         {ok ? <Check size={12} /> : active ? <motion.span className="block h-full w-full rounded-full" animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 0.9, ease: "linear" }} /> : null}
       </span>
       {label}
@@ -207,7 +207,7 @@ export default function Analyse() {
   return (
     <div className="mx-auto flex max-w-xl flex-col items-center pt-2 text-center">
       <SimBanner>Analyse réelle : avis lus en direct sur le BOAMP (7 derniers jours), jugés par Mistral. Votre profil n’est pas conservé côté serveur.</SimBanner>
-      <Orb size={140} thinking={phase === "running"} />
+      <VeilleOrb key={phase === "error" || phase === "quota" ? phase : "main"} size={phase === "error" || phase === "quota" ? "md" : "xl"} mood={phase === "running" ? "analyzing" : phase === "error" ? "worried" : phase === "quota" ? "sleepy" : "watching"} foundKey={counts.go} interactive />
       <h1 className="mt-10 text-[30px] font-light tracking-tight sm:text-[38px]">
         {phase === "running" && "Veille analyse les avis…"}
         {phase === "done" && "Analyse terminée"}
@@ -241,8 +241,8 @@ export default function Analyse() {
             )}
           </ul>
           {filt && (
-            <div className="mt-5 h-1.5 w-full max-w-sm overflow-hidden rounded-full bg-black/10">
-              <motion.div className="h-full rounded-full bg-go-fg" animate={{ width: `${pct}%` }} transition={{ type: "spring", stiffness: 120, damping: 20 }} />
+            <div className="mt-5 h-1.5 w-full max-w-sm overflow-hidden rounded-full bg-ink/10">
+              <motion.div className="h-full rounded-full bg-accent" animate={{ width: `${pct}%` }} transition={{ type: "spring", stiffness: 120, damping: 20 }} />
             </div>
           )}
           <div className="mt-6 h-12 w-full">
@@ -259,7 +259,7 @@ export default function Analyse() {
           <ul className="mt-4 w-full max-w-md space-y-2 text-left">
             <AnimatePresence initial={false}>
               {judged.map((j) => (
-                <motion.li key={j.id} layout initial={{ opacity: 0, y: -14, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0 }} transition={{ type: "spring", stiffness: 380, damping: 30 }} className="flex items-center gap-3 rounded-2xl bg-white px-4 py-2.5 text-sm ring-1 ring-line">
+                <motion.li key={j.id} layout initial={{ opacity: 0, y: -14, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0 }} transition={{ type: "spring", stiffness: 380, damping: 30 }} className="flex items-center gap-3 rounded-2xl bg-card px-4 py-2.5 text-sm ring-1 ring-line">
                   <span className="w-[78px] shrink-0">
                     <StatusBadge status={j.status} />
                   </span>
@@ -293,7 +293,7 @@ export default function Analyse() {
 
       {phase === "error" && (
         <>
-          <p role="alert" className="mt-4 max-w-md rounded-2xl bg-white px-4 py-3 text-sm leading-relaxed text-urgent ring-1 ring-line">
+          <p role="alert" className="mt-4 max-w-md rounded-2xl bg-card px-4 py-3 text-sm leading-relaxed text-urgent ring-1 ring-line">
             {error?.message}
           </p>
           {error?.code === "no_key" && <p className="mt-3 max-w-md text-xs text-muted">Pour tester en local : ajoutez MISTRAL_API_KEY dans web/.env.local puis relancez le serveur.</p>}

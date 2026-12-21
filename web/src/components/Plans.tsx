@@ -28,27 +28,27 @@ export default function Plans() {
             key={p.id}
             variants={{ hidden: { opacity: 0, y: 20 }, show: { opacity: 1, y: 0, transition: { type: "spring", stiffness: 240, damping: 26 } } }}
             whileHover={{ y: -4 }}
-            className={`flex flex-col rounded-[24px] p-7 ${p.featured ? "bg-ink text-white" : "card"}`}
+            className={`flex flex-col rounded-[24px] p-7 ${p.featured ? "bg-ink text-on-ink" : "card"}`}
           >
             <div className="flex items-center justify-between">
               <h2 className="text-lg font-medium">{p.name}</h2>
-              {p.featured && <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-xs">Le plus choisi</span>}
+              {p.featured && <span className="rounded-full bg-on-ink/15 px-2.5 py-0.5 text-xs">Le plus choisi</span>}
             </div>
-            <p className={`mt-1 text-sm ${p.featured ? "text-white/65" : "text-muted"}`}>{p.tagline}</p>
+            <p className={`mt-1 text-sm ${p.featured ? "text-on-ink/65" : "text-muted"}`}>{p.tagline}</p>
             <p className="mt-6 flex items-baseline gap-1">
               <span className="whitespace-nowrap text-[44px] font-light leading-none tracking-tight">{p.price}&nbsp;€</span>
-              <span className={`text-sm ${p.featured ? "text-white/60" : "text-muted"}`}>{p.price ? "/ mois" : "gratuit"}</span>
+              <span className={`text-sm ${p.featured ? "text-on-ink/60" : "text-muted"}`}>{p.price ? "/ mois" : "gratuit"}</span>
             </p>
             <ul className="mt-6 flex-1 space-y-2.5 text-sm">
               {p.features.map((f) => (
                 <li key={f} className="flex gap-2.5">
-                  <Check size={16} className={`mt-0.5 shrink-0 ${p.featured ? "text-[#6fdc8c]" : "text-go-fg"}`} />
+                  <Check size={16} className={`mt-0.5 shrink-0 ${p.featured ? "text-accent" : "text-accent-ink"}`} />
                   {f}
                 </li>
               ))}
             </ul>
             <button
-              className={`mt-8 ${p.featured ? "btn !bg-white !text-ink" : "btn"}`}
+              className={`mt-8 ${p.featured ? "btn !bg-card !text-ink" : "btn"}`}
               onClick={() => {
                 setPlan(p.id);
                 router.push("/paiement");

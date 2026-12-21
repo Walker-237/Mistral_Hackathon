@@ -23,7 +23,7 @@ export default function DemoPicker() {
               enterDemo(p.id);
               router.push("/aujourdhui");
             }}
-            className="card p-5 text-left transition-colors hover:border-[#cfcfd6]"
+            className="card p-5 text-left transition-colors hover:border-line-strong"
           >
             <span className="block font-medium">{p.name}</span>
             <span className="mt-0.5 block text-sm text-muted">{p.sector}</span>

@@ -68,7 +68,7 @@ export default function Checkout() {
                 <button className="btn mt-6 w-full !py-3 !text-base" onClick={pay} disabled={phase === "processing"}>
                   {phase === "processing" ? (
                     <>
-                      <motion.span className="inline-block h-4 w-4 rounded-full border-2 border-white/30 border-t-white" animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 0.8, ease: "linear" }} />
+                      <motion.span className="inline-block h-4 w-4 rounded-full border-2 border-on-ink/30 border-t-on-ink" animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 0.8, ease: "linear" }} />
                       Traitement…
                     </>
                   ) : (
@@ -82,14 +82,14 @@ export default function Checkout() {
                   initial={{ scale: 0 }}
                   animate={{ scale: 1 }}
                   transition={{ type: "spring", stiffness: 260, damping: 14, delay: 0.1 }}
-                  className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-go-bg"
+                  className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-accent-tint"
                   data-testid="success"
                 >
-                  <svg viewBox="0 0 24 24" className="h-8 w-8 text-go-fg" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <svg viewBox="0 0 24 24" className="h-8 w-8 text-accent-ink" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                     <motion.path d="M5 12.5l4.5 4.5L19 7.5" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.45, delay: 0.3 }} />
                   </svg>
                 </motion.div>
-                <p className="mt-4 rounded-xl bg-go-bg px-3 py-2 text-sm font-medium text-go-fg">Paiement simulé, aucune carte débitée</p>
+                <p className="mt-4 rounded-xl bg-accent-tint px-3 py-2 text-sm font-medium text-ink">Paiement simulé, aucune carte débitée</p>
                 <button className="btn mt-5 w-full !py-3 !text-base" onClick={() => router.push("/bienvenue")}>
                   Créer mon profil d’entreprise
                 </button>

@@ -3,7 +3,7 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, Minus, Plus, X } from "lucide-react";
-import Orb from "./Orb";
+import VeilleOrb from "./VeilleOrb";
 import DocsEditor from "./DocsEditor";
 import SimBanner from "./SimBanner";
 import { useVeille } from "./VeilleProvider";
@@ -56,9 +56,9 @@ function TagInput({ value, onChange, placeholder, suggestions = [], validate, au
         <div className="mt-4 flex flex-wrap gap-2">
           <AnimatePresence>
             {value.map((v) => (
-              <motion.span key={v} layout initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.8 }} className="inline-flex items-center gap-1.5 rounded-full bg-ink py-1 pl-3.5 pr-1.5 text-sm text-white">
+              <motion.span key={v} layout initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.8 }} className="inline-flex items-center gap-1.5 rounded-full bg-accent-tint py-1 pl-3.5 pr-1.5 text-sm text-ink ring-1 ring-accent">
                 {v}
-                <button type="button" onClick={() => onChange(value.filter((x) => x !== v))} className="grid h-5 w-5 place-items-center rounded-full hover:bg-white/20" aria-label={`Retirer ${v}`}>
+                <button type="button" onClick={() => onChange(value.filter((x) => x !== v))} className="grid h-5 w-5 place-items-center rounded-full hover:bg-accent/25" aria-label={`Retirer ${v}`}>
                   <X size={12} />
                 </button>
               </motion.span>
@@ -71,7 +71,7 @@ function TagInput({ value, onChange, placeholder, suggestions = [], validate, au
           <p className="mb-2 text-xs text-muted">Suggestions</p>
           <div className="flex flex-wrap gap-2">
             {left.map((s) => (
-              <button key={s} type="button" onClick={() => onChange([...value, s])} className="rounded-full border border-line bg-white px-3 py-1.5 text-sm transition-colors hover:border-ink">
+              <button key={s} type="button" onClick={() => onChange([...value, s])} className="rounded-full border border-line bg-card px-3 py-1.5 text-sm transition-colors hover:border-accent hover:bg-accent-tint">
                 + {s}
               </button>
             ))}
@@ -103,6 +103,7 @@ export default function Onboarding() {
   const [step, setStep] = useState(0);
   const [dir, setDir] = useState(1);
   const [tried, setTried] = useState(false);
+  const [maxStep, setMaxStep] = useState(0);
   const [f, setF] = useState<Form>({ name: "", description: "", services: [], excluded: [], regions: [], remote: false, team: "", revenue: "", maxContract: "", certs: [], refs: {}, docs: emptyDocs() });
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setF((o) => ({ ...o, [k]: v }));
 
@@ -146,12 +147,12 @@ export default function Onboarding() {
             />
             <div className="flex flex-wrap gap-2">
               {DEPT_PRESETS.map((d) => (
-                <button key={d.label} type="button" onClick={() => set("regions", [...new Set([...f.regions, ...d.depts])])} className="rounded-full border border-line bg-white px-3 py-1.5 text-sm hover:border-ink">
+                <button key={d.label} type="button" onClick={() => set("regions", [...new Set([...f.regions, ...d.depts])])} className="rounded-full border border-line bg-card px-3 py-1.5 text-sm hover:border-accent hover:bg-accent-tint">
                   + {d.label}
                 </button>
               ))}
             </div>
-            <label className="flex cursor-pointer items-center gap-3 rounded-2xl border border-line bg-white px-4 py-3 text-[15px]">
+            <label className="flex cursor-pointer items-center gap-3 rounded-2xl border border-line bg-card px-4 py-3 text-[15px]">
               <input type="checkbox" checked={f.remote} onChange={(e) => set("remote", e.target.checked)} className="h-4 w-4 accent-black" />
               Je peux aussi travailler à distance, partout en France
             </label>
@@ -190,7 +191,7 @@ export default function Onboarding() {
             {SECTORS.map((s) => {
               const n = Number(f.refs[s]) || 0;
               return (
-                <div key={s} className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-white px-4 py-2.5 text-sm">
+                <div key={s} className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-card px-4 py-2.5 text-sm">
                   <span className="capitalize">{s}</span>
                   <span className="flex items-center gap-2">
                     <button type="button" aria-label={`Moins ${s}`} onClick={() => set("refs", { ...f.refs, [s]: String(Math.max(0, n - 1)) })} className="grid h-7 w-7 place-items-center rounded-full bg-page hover:bg-line">
@@ -255,6 +256,7 @@ export default function Onboarding() {
     }
     setDir(1);
     setStep(step + 1);
+    setMaxStep((m) => Math.max(m, step + 1));
   }
   function back() {
     setTried(false);
@@ -265,11 +267,11 @@ export default function Onboarding() {
   return (
     <div className="mx-auto flex max-w-2xl flex-col items-center pt-2">
       <SimBanner />
-      <Orb size={84} />
+      <VeilleOrb size="md" interactive nodKey={maxStep} />
       <div className="mt-7 w-full max-w-xs" role="progressbar" aria-valuemin={1} aria-valuemax={steps.length} aria-valuenow={step + 1} aria-label="Progression">
         <div className="flex gap-1">
           {steps.map((_, i) => (
-            <span key={i} className="h-1 flex-1 overflow-hidden rounded-full bg-black/10">
+            <span key={i} className="h-1 flex-1 overflow-hidden rounded-full bg-ink/10">
               <motion.span className="block h-full rounded-full bg-ink" initial={false} animate={{ width: i <= step ? "100%" : "0%" }} transition={{ type: "spring", stiffness: 300, damping: 32 }} />
             </span>
           ))}

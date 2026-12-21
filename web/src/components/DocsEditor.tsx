@@ -6,7 +6,7 @@ import type { DocKey, Docs } from "@/lib/types";
 export default function DocsEditor({ docs, onChange, refDate }: { docs: Docs; onChange: (d: Docs) => void; refDate?: string }) {
   const set = (k: DocKey, patch: Partial<Docs[DocKey]>) => onChange({ ...docs, [k]: { ...docs[k], ...patch } });
   return (
-    <ul className="divide-y divide-line rounded-2xl border border-line bg-white">
+    <ul className="divide-y divide-line rounded-2xl border border-line bg-card">
       {DOC_LIST.map((d) => {
         const s = docs[d.key];
         return (

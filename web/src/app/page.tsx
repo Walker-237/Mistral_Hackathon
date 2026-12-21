@@ -1,5 +1,5 @@
-import TodayView from "@/components/TodayView";
+import Landing from "@/components/Landing";
 
 export default function Home() {
-  return <TodayView />;
+  return <Landing />;
 }

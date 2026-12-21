@@ -14,6 +14,7 @@ export type Profile = {
   services: string[];
   excluded_services: string[];
   business_units: { name: string; scope: string }[];
+  prefilter?: { cpv_prefixes: string[]; include_keywords: string[]; exclude_keywords: string[]; min_days_to_deadline: number };
   custom?: boolean;
 };
 
@@ -113,3 +114,13 @@ export type EvalSet = {
 export type DocKey = "kbis" | "urssaf" | "fiscale" | "rc" | "references";
 export type DocState = { have: boolean; validity?: string };
 export type Docs = Record<DocKey, DocState>;
+
+/** Result of analysing a company created in the profile builder, kept in the visitor's browser. */
+export type AnalysisResult = {
+  tenders: Tender[];
+  stats: CompanyStats;
+  at: string;
+  /** Set when no live analysis was possible (no key): the demo company whose results are shown instead. */
+  fallbackOf?: string;
+  fallbackReason?: string;
+};

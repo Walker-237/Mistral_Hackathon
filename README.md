@@ -167,15 +167,18 @@ python run.py eval --labels data/holdout_labels.csv --tenders data/holdout_tende
 ```
 
 ### Front end ("Veille", Next.js)
-`web/` is a separate Next.js + Tailwind app in French, built as a morning briefing rather than a dashboard: an onboarding
-conversation (`/bienvenue`), "Aujourd'hui" (one card per recommended tender, deadlines, things to verify), a slide-in
-tender file with quoted evidence and a document checklist, "Tous les avis", "Mon entreprise" and "Évaluation".
-It reads the same pre-computed results as the Streamlit demo; the Python agent is untouched.
+`web/` is a separate Next.js + Tailwind + Framer Motion app in French, built as a morning briefing rather than a dashboard.
+Journey (simulated, stored in the browser only): landing `/` → plans `/offres` (fictional prices) → simulated checkout
+`/paiement` (no card field, "Paiement simulé, aucune carte débitée") → profile builder `/bienvenue` → live analysis
+`/analyse` → `/aujourdhui`. Also: "Tous les avis", "Mon entreprise", "Évaluation", and a slide-in tender file with quoted evidence.
+The Python agent, its prompt, rules and evaluation are untouched.
 
 - **Run**: `cd web && npm install && npm run dev` (http://localhost:3000).
-- **Chat ("Demandez à Veille")**: the only server code, `/api/ask`, calls Mistral (`mistral-small-latest`) with the selected company and its decisions as context. Set `MISTRAL_API_KEY` in `web/.env.local` (see `web/.env.example`); the key stays on the server. Without it the chat answers "indisponible en démo". 10 requests per minute per IP, 350 output tokens max.
-- **Deploy on Vercel**: import the repo, **Root Directory** `web`, add the env var `MISTRAL_API_KEY` (optional), deploy.
-- **Demo limits**: the 5 companies are fictional; a company created in the onboarding stays in the visitor's browser and has no analysed tenders (the agent is not run from the site). The example documents on the demo companies are invented.
+- **Live analysis (`/api/analyse`)**: the profile built in the onboarding (same JSON schema as `data/profiles/*.json`, with a `prefilter` derived from the chosen services) goes through a TypeScript port of the agent's decision step: same CPV/keyword pre-filter, same zone and amount-cap rules, same prompt. The prompt is **not retyped**: `web/scripts/export_web_data.py` copies `SYSTEM` and the constants out of `tenderwatch/decide.py` into `web/data/agent_spec.json`, and the user message was checked identical to the Python one on 40 notices. It runs on the 84 notices already extracted in `demo_results.json` (`web/data/pool.json`, with their text), at most 25 per run, sequentially, with backoff, and streams progress to the browser. Notices are not re-extracted and BOAMP is not queried: the demo does not cover the whole database. Without a key it falls back to the closest demo company and says so.
+- **Chat ("Demandez à Veille")**: `/api/ask` calls Mistral (`mistral-small-latest`) with the selected company and its decisions as context, in French, citing tender ids. 10 requests per minute per IP, 350 output tokens max.
+- **Key**: `MISTRAL_API_KEY` in `web/.env.local` (see `web/.env.example`), server side only. Without it: chat says "indisponible en démo", analysis falls back to a demo company. `/api/analyse` is limited to 3 runs per IP per 10 minutes (in memory, per server instance).
+- **Deploy on Vercel**: import the repo, **Root Directory** `web`, env var `MISTRAL_API_KEY` (optional), deploy. `/api/analyse` sets `maxDuration = 300` (a run takes about 40 s on Mistral's paid tier).
+- **Demo limits**: the companies and example documents are fictional; the plans do nothing; the "today" of the demo is the last publication date in the data (16 Dec 2026); a profile built in the onboarding gets a single generic business unit, since the builder does not ask for teams.
 
 See `web/README.md` for the data files.
 

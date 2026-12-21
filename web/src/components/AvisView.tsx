@@ -50,7 +50,7 @@ export default function AvisView() {
       <div className="mt-4 space-y-2">
         {shown.map((t) => (
           <button key={t.key} onClick={() => openTender(t)} className="card group flex w-full flex-col gap-3 p-4 text-left transition-colors hover:border-[#d8d8dc] sm:flex-row sm:items-center sm:gap-5 sm:px-5">
-            <span className="w-[88px] shrink-0">
+            <span className="w-[92px] shrink-0">
               <StatusBadge status={t.status} />
             </span>
             <span className="min-w-0 flex-1">
@@ -61,11 +61,11 @@ export default function AvisView() {
               </span>
             </span>
             <span className="flex shrink-0 gap-6 text-sm sm:text-right">
-              <span className="w-28">
+              <span className="w-32 whitespace-nowrap">
                 <span className="block text-xs text-muted">Échéance</span>
                 {t.deadline ? <Deadline days={daysBetween(refDate, t.deadline)} date={fmtDate(t.deadline, { day: "numeric", month: "short" })} /> : "n/c"}
               </span>
-              <span className="w-20">
+              <span className="w-24 whitespace-nowrap">
                 <span className="block text-xs text-muted">Montant</span>
                 {fmtEur(t.amountEur)}
               </span>

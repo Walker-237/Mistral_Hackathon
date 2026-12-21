@@ -1,4 +1,6 @@
 "use client";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useVeille } from "./VeilleProvider";
 import DocsEditor from "./DocsEditor";
 import { fmtEur } from "@/lib/format";
@@ -17,7 +19,8 @@ const Tags = ({ items, muted }: { items: string[]; muted?: boolean }) =>
   );
 
 export default function CompanyView() {
-  const { company: c, docs, setDocs } = useVeille();
+  const router = useRouter();
+  const { company: c, docs, setDocs, isCustom, restart, refDate } = useVeille();
   const refs = Object.entries(c.references_by_sector ?? {}).filter(([, n]) => n > 0);
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_420px]">
@@ -25,6 +28,12 @@ export default function CompanyView() {
         <div>
           <h1 className="text-[34px] font-light tracking-tight">{c.name}</h1>
           <p className="mt-1 text-[15px] text-muted">{c.description || c.sector}</p>
+          {isCustom && (
+            <div className="mt-4 flex flex-wrap gap-2">
+              <Link href="/analyse" className="btn">Relancer l’analyse</Link>
+              <button className="btn-ghost" onClick={() => { restart(); router.push("/"); }}>Recommencer à zéro</button>
+            </div>
+          )}
         </div>
         <section className="card grid grid-cols-2 gap-5 p-6 sm:grid-cols-4">
           {[
@@ -63,11 +72,17 @@ export default function CompanyView() {
             </div>
           )}
         </section>
+        {isCustom && (
+          <details className="card p-5 text-sm">
+            <summary className="cursor-pointer font-medium">Profil au format JSON (comme data/profiles/*.json)</summary>
+            <pre className="mt-3 max-h-80 overflow-auto rounded-xl bg-page p-4 text-xs leading-relaxed">{JSON.stringify({ ...c, custom: undefined }, null, 1)}</pre>
+          </details>
+        )}
       </div>
       <section className="lg:sticky lg:top-6 lg:self-start">
         <h2 className="mb-1 text-lg font-medium">Documents administratifs</h2>
         <p className="mb-4 text-sm text-muted">Ce que vous avez sous la main. Rien n’est téléversé : ces cases servent à cocher les pièces dans chaque dossier et à signaler ce qui manque.</p>
-        <DocsEditor docs={docs} onChange={setDocs} />
+        <DocsEditor docs={docs} onChange={setDocs} refDate={refDate} />
       </section>
     </div>
   );

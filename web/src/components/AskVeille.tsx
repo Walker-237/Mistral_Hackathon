@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { motion } from "framer-motion";
 import { ArrowUp, Sparkles } from "lucide-react";
 import { useVeille } from "./VeilleProvider";
 import { DOC_LIST, docIssues } from "@/lib/docs";
@@ -9,7 +10,7 @@ const CHIPS = ["Pourquoi pas le marché du CHU ?", "Quels documents me manquent 
 type Answer = { q: string; a: string; note?: boolean };
 
 export default function AskVeille() {
-  const { company, docs, refDate, isCustom } = useVeille();
+  const { company, docs, refDate, isCustom, tenders } = useVeille();
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState(false);
   const [log, setLog] = useState<Answer[]>([]);
@@ -32,6 +33,7 @@ export default function AskVeille() {
           question: text,
           profileId: company.id,
           custom: isCustom ? company : undefined,
+          decisions: isCustom ? tenders : undefined,
           documents,
         }),
       });
@@ -45,13 +47,13 @@ export default function AskVeille() {
   }
 
   return (
-    <section className="card p-5">
+    <section className="glass rounded-[20px] p-5">
       <h2 className="flex items-center gap-2 text-sm font-semibold">
         <Sparkles size={15} /> Demandez à Veille
       </h2>
       <div className="mt-3 flex flex-wrap gap-2">
         {CHIPS.map((c) => (
-          <button key={c} onClick={() => ask(c)} disabled={busy} className="rounded-full border border-line px-3 py-1.5 text-left text-xs text-ink/80 transition-colors hover:bg-page disabled:opacity-50">
+          <button key={c} onClick={() => ask(c)} disabled={busy} className="rounded-full border border-black/10 bg-white/50 px-3 py-1.5 text-left text-xs text-ink/80 transition-colors hover:bg-white disabled:opacity-50">
             {c}
           </button>
         ))}
@@ -60,10 +62,10 @@ export default function AskVeille() {
         <div className="mt-4 max-h-80 space-y-4 overflow-y-auto">
           {busy && <p className="text-sm text-muted">Veille réfléchit…</p>}
           {log.map((m, i) => (
-            <div key={i} className="rise text-sm">
+            <motion.div key={i} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="text-sm">
               <p className="text-muted">{m.q}</p>
               <p className={`mt-1 whitespace-pre-line leading-relaxed ${m.note ? "rounded-xl bg-page p-3 text-muted" : ""}`}>{m.a.replace(/\*\*/g, "")}</p>
-            </div>
+            </motion.div>
           ))}
         </div>
       )}
@@ -74,7 +76,7 @@ export default function AskVeille() {
         }}
         className="mt-4 flex items-center gap-2"
       >
-        <input type="text" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Posez une question sur vos avis…" maxLength={400} className="!rounded-full !py-2.5 !text-sm" aria-label="Votre question" />
+        <input type="text" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Posez une question sur vos avis…" maxLength={400} className="!rounded-full !border-white/70 !bg-white/70 !py-2.5 !text-sm" aria-label="Votre question" />
         <button type="submit" disabled={busy || !q.trim()} className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-ink text-white disabled:opacity-30" aria-label="Envoyer">
           <ArrowUp size={16} />
         </button>

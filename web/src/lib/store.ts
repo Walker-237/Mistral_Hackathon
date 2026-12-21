@@ -1,12 +1,21 @@
 "use client";
 import { useSyncExternalStore } from "react";
-import type { Docs, Profile } from "./types";
+import type { AnalysisResult, Docs, Profile } from "./types";
 
-/** Everything the visitor sets lives in this browser (localStorage). Nothing is sent anywhere. */
-export type Persisted = { companyId: string; custom: Profile | null; docs: Record<string, Docs> };
+export type PlanId = "decouverte" | "pro" | "equipe";
 
-const KEY = "veille:v1";
-const DEFAULT: Persisted = { companyId: "nuageo", custom: null, docs: {} };
+/** Everything the visitor sets lives in this browser (localStorage). Nothing is sent anywhere, except the profile to /api/analyse. */
+export type Persisted = {
+  companyId: string;
+  custom: Profile | null;
+  docs: Record<string, Docs>;
+  results: Record<string, AnalysisResult>;
+  plan: PlanId | null;
+  paid: boolean;
+};
+
+const KEY = "veille:v2";
+const DEFAULT: Persisted = { companyId: "nuageo", custom: null, docs: {}, results: {}, plan: null, paid: false };
 
 let raw: string | null = null;
 let value: Persisted = DEFAULT;
@@ -42,4 +51,19 @@ export function update(fn: (p: Persisted) => Persisted) {
   const next = fn(snapshot());
   window.localStorage.setItem(KEY, JSON.stringify(next));
   listeners.forEach((l) => l());
+}
+
+/** Forget everything (profile, results, plan): used by "Recommencer". */
+export function resetAll() {
+  window.localStorage.removeItem(KEY);
+  listeners.forEach((l) => l());
+}
+
+/** false during server rendering and hydration, true afterwards: lets effects wait for the real localStorage values. */
+export function useHydrated(): boolean {
+  return useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
 }

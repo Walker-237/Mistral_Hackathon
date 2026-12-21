@@ -1,5 +1,6 @@
 "use client";
 import { useEffect } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import { AlertTriangle, ArrowUpRight, Check, Circle, Quote, X } from "lucide-react";
 import { useVeille } from "./VeilleProvider";
 import { ConfidenceChip, Deadline, StatusBadge } from "./Badges";
@@ -20,14 +21,21 @@ export default function Drawer() {
     };
   }, [t, openTender]);
 
-  if (!t) return null;
-  const days = t.deadline ? daysBetween(refDate, t.deadline) : null;
+  const days = t?.deadline ? daysBetween(refDate, t.deadline) : null;
 
   return (
-    <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="Dossier de l’appel d’offres">
-      <div className="fade absolute inset-0 bg-black/25" onClick={() => openTender(null)} />
-      <aside className="drawer absolute right-0 top-0 flex h-full w-full max-w-[560px] flex-col bg-white sm:rounded-l-[20px]">
-        <div className="flex items-center justify-between border-b border-line px-6 py-4">
+    <AnimatePresence>
+      {t && (
+        <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="Dossier de l’appel d’offres">
+          <motion.div className="absolute inset-0 bg-black/20" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => openTender(null)} />
+          <motion.aside
+            initial={{ x: 90, opacity: 0 }}
+            animate={{ x: 0, opacity: 1 }}
+            exit={{ x: 70, opacity: 0, transition: { duration: 0.16 } }}
+            transition={{ type: "spring", stiffness: 380, damping: 34 }}
+            className="glass absolute right-1 top-1 bottom-1 flex w-[calc(100%-0.5rem)] max-w-[560px] flex-col overflow-hidden rounded-[24px] !bg-white/80 !backdrop-blur-2xl"
+          >
+        <div className="flex items-center justify-between border-b border-black/5 px-6 py-4">
           <div className="flex flex-wrap items-center gap-2">
             <StatusBadge status={t.status} />
             <ConfidenceChip level={t.confidence} />
@@ -135,7 +143,7 @@ export default function Drawer() {
           )}
         </div>
 
-        <div className="flex items-center justify-between border-t border-line px-6 py-4">
+        <div className="flex items-center justify-between border-t border-black/5 px-6 py-4">
           <span className="text-xs text-muted">Avis n° {t.id}</span>
           {t.url && (
             <a href={t.url} target="_blank" rel="noreferrer" className="btn">
@@ -143,7 +151,9 @@ export default function Drawer() {
             </a>
           )}
         </div>
-      </aside>
-    </div>
+          </motion.aside>
+        </div>
+      )}
+    </AnimatePresence>
   );
 }

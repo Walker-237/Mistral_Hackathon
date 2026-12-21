@@ -2,6 +2,7 @@
 import demo from "../../data/demo_results.json";
 import meta from "../../data/meta.json";
 import type { CompanyStats, Dataset, EvalSet, RawRow, Reason, Status, Tender, Profile } from "./types";
+import type { Decision, PoolTender } from "./agent";
 
 const rows = demo as unknown as RawRow[];
 const baseline = meta.baseline as unknown as Record<string, Record<string, string>>;
@@ -22,7 +23,7 @@ export function parseReason(raw: string): Reason {
 const list = (s: string | null): string[] => (s ? (JSON.parse(s) as string[]) : []);
 const cut = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1).trimEnd() + "…" : s);
 
-function toTender(r: RawRow): Tender {
+export function toTender(r: RawRow): Tender {
   const ex = r.extraction ? (JSON.parse(r.extraction) as { object?: string | null; location?: string | null; contract_duration?: string | null; estimated_value_eur?: number | null }) : null;
   const reasons = list(r.reasons).map(parseReason);
   const amount = typeof ex?.estimated_value_eur === "number" && ex.estimated_value_eur > 0 ? ex.estimated_value_eur : null;
@@ -85,4 +86,27 @@ export function getDataset(): Dataset {
   const refDate = (meta.published as [string, string])[1];
   cache = { profiles, tenders, stats, refDate };
   return cache;
+}
+
+/** A live decision from /api/analyse, shaped like a row of demo_results.json so it goes through the same toTender(). */
+export function decisionToTender(profileId: string, t: PoolTender, d: Decision, keywordMatch: boolean): Tender {
+  const tender = toTender({
+    profile_id: profileId,
+    status: "processed",
+    decision: d.decision,
+    confidence: d.confidence,
+    reasons: JSON.stringify(d.reasons),
+    purchase_type: d.purchase_type,
+    to_verify: JSON.stringify(d.to_verify),
+    business_unit: d.business_unit,
+    checklist: JSON.stringify(d.checklist),
+    idweb: t.idweb,
+    objet: t.objet,
+    buyer: t.buyer,
+    dept: t.dept,
+    deadline: t.deadline,
+    url: t.url,
+    extraction: JSON.stringify(t.extraction),
+  });
+  return { ...tender, keywordMatch };
 }

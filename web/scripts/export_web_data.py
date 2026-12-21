@@ -5,6 +5,7 @@ Run from the repo root after `python run.py export-demo`:
 Writes web/data/demo_results.json (copy of data/demo_results.json) and web/data/meta.json
 (company profiles, keyword-baseline answers, evaluation tables computed from the labels and eval/results_*.csv).
 """
+import ast
 import csv
 import json
 import shutil
@@ -15,7 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "web" / "data"
 PROFILE_KEYS = ["id", "name", "sector", "description", "team_size", "revenue_eur", "max_contract_eur", "regions",
-                "remote_ok", "references_by_sector", "certifications", "not_certified", "services", "excluded_services", "business_units"]
+                "remote_ok", "prefilter", "references_by_sector", "certifications", "not_certified", "services", "excluded_services", "business_units"]
 
 
 def read_csv(path):
@@ -51,6 +52,32 @@ def eval_set(set_id, title, process, labels_file, results_file, systems):
     }
 
 
+def export_agent_spec():
+    """Copy the decision prompt and constants out of tenderwatch/decide.py (read with ast, the file is not modified or imported)."""
+    tree = ast.parse((ROOT / "tenderwatch" / "decide.py").read_text(encoding="utf-8"))
+    wanted = {"SYSTEM", "RC_CHECK", "THIN_NOTICE_CHARS", "NOTICE_CHARS", "PURCHASE_TYPES", "CONFIDENCE"}
+    spec = {}
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name) and node.targets[0].id in wanted:
+            spec[node.targets[0].id] = ast.literal_eval(node.value)
+    assert wanted == set(spec), wanted - set(spec)
+    (OUT / "agent_spec.json").write_text(json.dumps(spec, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+def export_pool(con):
+    """Notices that already have an extraction in demo_results.json, with their text (cut at the 12000 characters the agent reads)."""
+    demo = json.loads((ROOT / "data" / "demo_results.json").read_text(encoding="utf-8"))
+    ids = sorted({r["idweb"] for r in demo if r["status"] == "processed" and r["extraction"]})
+    q = ",".join("?" * len(ids))
+    pool = []
+    for idweb, objet, buyer, dept, deadline, url, cpv, text, extraction in con.execute(
+            f"SELECT idweb, objet, buyer, dept, deadline, url, cpv, text, extraction FROM tenders WHERE idweb IN ({q}) AND extraction IS NOT NULL", ids):
+        pool.append({"idweb": idweb, "objet": objet, "buyer": buyer, "dept": dept, "deadline": deadline, "url": url, "cpv": cpv,
+                     "text": (text or "")[:12000], "extraction": json.loads(extraction)})
+    (OUT / "pool.json").write_text(json.dumps(pool, ensure_ascii=False), encoding="utf-8")
+    return len(pool)
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(ROOT / "data" / "demo_results.json", OUT / "demo_results.json")
@@ -65,6 +92,8 @@ def main():
     for pid, idweb, b in con.execute("SELECT profile_id, idweb, baseline_decision FROM decisions"):
         baseline[pid][idweb] = b
 
+    export_agent_spec()
+    print("pool:", export_pool(con), "notices")
     lo, hi = con.execute("SELECT MIN(dateparution), MAX(dateparution) FROM tenders").fetchone()
 
     dev = [("Always no-go", "always_no_go"), ("Keyword baseline", "baseline"), ("Agent, original run", "agent_v1"),

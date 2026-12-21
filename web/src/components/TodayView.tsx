@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useMemo } from "react";
+import { motion } from "framer-motion";
 import { CalendarDays, FileWarning, ListChecks } from "lucide-react";
 import { useVeille } from "./VeilleProvider";
 import AskVeille from "./AskVeille";
@@ -9,6 +10,7 @@ import { Deadline, StatusBadge } from "./Badges";
 import { docIssues } from "@/lib/docs";
 import { daysBetween, fmtDate } from "@/lib/format";
 
+const ITEM = { hidden: { opacity: 0, y: 18 }, show: { opacity: 1, y: 0, transition: { type: "spring" as const, stiffness: 260, damping: 26 } } };
 const clip = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1).trimEnd() + "…" : s);
 
 function WeekStrip() {
@@ -97,19 +99,19 @@ function ToVerify() {
 }
 
 export default function TodayView() {
-  const { company, tenders, stats, refDate, isCustom, openTender, demoProfiles, setCompany } = useVeille();
+  const { company, tenders, stats, refDate, isCustom, result, openTender, demoProfiles, setCompany } = useVeille();
   const picks = tenders.filter((t) => t.decision === "go");
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
-      <div className="space-y-5">
-        <section className="card p-7 sm:p-9">
+      <motion.div className="space-y-5" initial="hidden" animate="show" variants={{ show: { transition: { staggerChildren: 0.07, delayChildren: 0.05 } } }}>
+        <motion.section variants={ITEM} className="card p-7 sm:p-9">
           <div className="flex flex-col items-start gap-6 sm:flex-row sm:items-center">
             <Orb size={104} />
             <div className="min-w-0">
               <p className="text-sm text-muted">Données au {fmtDate(refDate, { day: "numeric", month: "long", year: "numeric" })}</p>
               <h1 className="mt-1 text-[34px] font-light leading-tight tracking-tight sm:text-[40px]">Bonjour {company.name}</h1>
-              {isCustom ? (
+              {isCustom && !result ? (
                 <p className="mt-2 text-lg text-muted">Votre veille est configurée.</p>
               ) : (
                 <p className="mt-1 text-[22px] font-light tracking-tight text-ink/80">
@@ -118,32 +120,42 @@ export default function TodayView() {
               )}
             </div>
           </div>
-          {!isCustom && (
+          {(!isCustom || result) && (
             <p className="mt-6 border-t border-line pt-5 text-[15px] text-muted">
               J’ai lu <b className="font-medium text-ink">{stats.scanned}</b> avis. <b className="font-medium text-ink">{stats.keywordMatches}</b> contenaient vos mots-clés.{" "}
               <b className="font-medium text-ink">{picks.length}</b> valent la peine.
             </p>
           )}
-        </section>
+        </motion.section>
 
-        {isCustom && (
-          <section className="card p-7 text-[15px] leading-relaxed">
-            <h2 className="text-lg font-medium">Pas encore d’avis analysés pour votre entreprise</h2>
-            <p className="mt-2 text-muted">
-              Cette démonstration affiche des résultats déjà calculés pour 5 entreprises fictives ; l’agent n’est pas relancé depuis le navigateur. Votre profil est enregistré dans ce navigateur uniquement.
-            </p>
+        {result?.fallbackOf && (
+          <motion.div variants={ITEM} className="rounded-[20px] bg-warn-bg p-5 text-sm leading-relaxed text-warn-fg">
+            <b>Aperçu, pas une analyse de votre profil.</b> L’analyse en direct n’est pas disponible sur ce serveur (aucune clé Mistral configurée). Vous voyez les résultats de l’entreprise exemple la plus proche de votre profil : {demoProfiles.find((p) => p.id === result.fallbackOf)?.name}.
+          </motion.div>
+        )}
+        {isCustom && !result?.fallbackOf && stats.scanned > 0 && (
+          <motion.p variants={ITEM} className="px-2 text-xs text-muted">
+            Analyse en direct sur les {stats.scanned} avis déjà lus par l’agent pour cette démonstration, pas sur toute la base BOAMP.
+          </motion.p>
+        )}
+
+        {isCustom && tenders.length === 0 && (
+          <motion.section variants={ITEM} className="card p-7 text-[15px] leading-relaxed">
+            <h2 className="text-lg font-medium">Aucun avis analysé pour votre profil</h2>
+            <p className="mt-2 text-muted">Aucun des avis disponibles ne passe le pré-filtre (code CPV, zone, délai) pour ce profil. Relancez l’analyse après avoir élargi vos services ou votre zone, ou essayez une entreprise exemple.</p>
             <div className="mt-4 flex flex-wrap gap-2">
+              <Link href="/analyse" className="btn">Relancer l’analyse</Link>
               {demoProfiles.map((p) => (
                 <button key={p.id} onClick={() => setCompany(p.id)} className="btn-ghost">
                   {p.name}
                 </button>
               ))}
             </div>
-          </section>
+          </motion.section>
         )}
 
-        {picks.map((t, i) => (
-          <article key={t.key} className="card rise p-6 sm:p-7" style={{ animationDelay: `${Math.min(i, 6) * 40}ms` }}>
+        {picks.map((t) => (
+          <motion.article key={t.key} variants={ITEM} className="card p-6 sm:p-7">
             <div className="flex items-center justify-between gap-3">
               <p className="min-w-0 truncate text-sm text-muted">
                 {t.buyer}
@@ -161,9 +173,9 @@ export default function TodayView() {
                 Voir le dossier
               </button>
             </div>
-          </article>
+          </motion.article>
         ))}
-      </div>
+      </motion.div>
 
       <div className="space-y-5 lg:sticky lg:top-6 lg:self-start">
         <WeekStrip />

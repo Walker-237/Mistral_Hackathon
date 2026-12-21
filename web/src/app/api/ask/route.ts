@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { buildContext, SYSTEM } from "@/lib/chat";
 import { profiles } from "@/lib/data";
-import type { Profile } from "@/lib/types";
+import { sanitizeProfile } from "@/lib/profile";
+import type { Tender } from "@/lib/types";
 
 export const runtime = "nodejs";
 
@@ -18,29 +19,20 @@ function limited(ip: string): boolean {
 }
 
 const str = (x: unknown, n: number) => (typeof x === "string" ? x.slice(0, n) : "");
-const strs = (x: unknown) => (Array.isArray(x) ? x.slice(0, 20).map((s) => str(s, 120)) : []);
 
-/** A company created in onboarding lives in the visitor's browser; rebuild a bounded profile from it. */
-function sanitizeCustom(c: unknown): Profile | null {
-  if (!c || typeof c !== "object") return null;
-  const o = c as Record<string, unknown>;
-  return {
-    id: "custom",
-    name: str(o.name, 80) || "Votre entreprise",
-    sector: str(o.sector, 80),
-    description: "",
-    team_size: Number(o.team_size) || 0,
-    revenue_eur: Number(o.revenue_eur) || 0,
-    max_contract_eur: Number(o.max_contract_eur) || 0,
-    regions: strs(o.regions),
-    remote_ok: Boolean(o.remote_ok),
-    references_by_sector: {},
-    certifications: strs(o.certifications),
-    not_certified: [],
-    services: strs(o.services),
-    excluded_services: strs(o.excluded_services),
-    business_units: [],
-  };
+/** Decisions the visitor got from their own analysis: rebuild bounded Tender objects from untrusted input. */
+function sanitizeTenders(x: unknown): Tender[] {
+  if (!Array.isArray(x)) return [];
+  return x.slice(0, 30).map((o: Record<string, unknown>) => ({
+    id: str(o.id, 20), key: "", profileId: "custom", title: str(o.title, 160), buyer: str(o.buyer, 100), dept: str(o.dept, 30),
+    deadline: typeof o.deadline === "string" ? o.deadline.slice(0, 25) : null, url: null,
+    decision: o.decision === "go" ? "go" : "no-go", status: o.status === "go" || o.status === "verify" ? o.status : "nogo", statusWhy: null,
+    confidence: o.confidence === "high" || o.confidence === "medium" ? o.confidence : "low", decidedBy: "llm", purchaseType: null,
+    reasons: (Array.isArray(o.reasons) ? o.reasons.slice(0, 4) : []).map((r: Record<string, unknown>) => ({ text: str(r?.text, 220), source: null, quote: null, unverified: false })),
+    toVerify: (Array.isArray(o.toVerify) ? o.toVerify.slice(0, 5) : []).map((v) => str(v, 120)),
+    businessUnit: null, checklist: (Array.isArray(o.checklist) ? o.checklist.slice(0, 12) : []).map((v) => str(v, 100)),
+    amountEur: typeof o.amountEur === "number" ? o.amountEur : null, location: null, duration: null, keywordMatch: false,
+  })) as Tender[];
 }
 
 export async function POST(req: Request) {
@@ -63,10 +55,11 @@ export async function POST(req: Request) {
   const question = str(body.question, 400).trim();
   if (!question) return NextResponse.json({ message: "Posez une question." }, { status: 400 });
 
-  const profile = profiles.find((p) => p.id === body.profileId) ?? sanitizeCustom(body.custom);
+  const custom = sanitizeProfile(body.custom);
+  const profile = custom ?? profiles.find((p) => p.id === body.profileId);
   if (!profile) return NextResponse.json({ message: "Entreprise inconnue." }, { status: 400 });
 
-  const context = buildContext(profile, str(body.documents, 600) || "non renseigné");
+  const context = buildContext(profile, str(body.documents, 600) || "non renseigné", custom ? sanitizeTenders(body.decisions) : undefined);
   try {
     const res = await fetch("https://api.mistral.ai/v1/chat/completions", {
       method: "POST",

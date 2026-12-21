@@ -33,11 +33,11 @@ function Table({ set }: { set: EvalSet }) {
       </div>
       <p className="mt-1.5 text-sm text-muted">{meta.process}</p>
       <div className="mt-4 overflow-x-auto">
-        <table className="w-full min-w-[600px] text-sm">
+        <table className="w-full min-w-[680px] text-sm">
           <thead>
             <tr className="border-b border-line text-left text-xs text-muted">
               <th className="py-2 pr-3 font-medium">Système</th>
-              <th className="py-2 pr-3 font-medium">Accord avec les étiquettes</th>
+              <th className="whitespace-nowrap py-2 pr-3 font-medium">Accord avec les étiquettes</th>
               <th className="py-2 pr-3 font-medium">GO annoncés</th>
               <th className="py-2 pr-3 font-medium">Précision GO</th>
               <th className="py-2 font-medium">Rappel GO</th>
@@ -52,7 +52,7 @@ function Table({ set }: { set: EvalSet }) {
                   <td className="py-3 pr-3">{NAMES[s.name] ?? s.name}</td>
                   <td className="py-3 pr-3">
                     <div className="flex items-center gap-3">
-                      <span className="w-24 shrink-0 tabular-nums">
+                      <span className="w-32 shrink-0 whitespace-nowrap tabular-nums">
                         {s.agree}/{s.n} ({pct(s.agree, s.n)})
                       </span>
                       <span className="hidden h-1.5 w-28 rounded-full bg-page sm:block">
@@ -60,9 +60,9 @@ function Table({ set }: { set: EvalSet }) {
                       </span>
                     </div>
                   </td>
-                  <td className="py-3 pr-3 tabular-nums">{s.go_answers}</td>
-                  <td className="py-3 pr-3 tabular-nums">{s.go_answers ? `${pct(s.tp, s.go_answers)} (${s.tp}/${s.go_answers})` : "n/c"}</td>
-                  <td className="py-3 tabular-nums">{`${pct(s.tp, s.positives)} (${s.tp}/${s.positives})`}</td>
+                  <td className="whitespace-nowrap py-3 pr-3 tabular-nums">{s.go_answers}</td>
+                  <td className="whitespace-nowrap py-3 pr-3 tabular-nums">{s.go_answers ? `${pct(s.tp, s.go_answers)} (${s.tp}/${s.go_answers})` : "n/c"}</td>
+                  <td className="whitespace-nowrap py-3 tabular-nums">{`${pct(s.tp, s.positives)} (${s.tp}/${s.positives})`}</td>
                 </tr>
               );
             })}

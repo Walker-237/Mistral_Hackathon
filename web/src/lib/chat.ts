@@ -1,5 +1,5 @@
 import { getDataset } from "./data";
-import type { Profile } from "./types";
+import type { Profile, Tender } from "./types";
 
 const clip = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1) + "…" : s);
 
@@ -12,9 +12,10 @@ Règles :
 - Pour « quels documents me manquent », compare les pièces demandées (pieces_demandees) aux DOCUMENTS déclarés par l'entreprise, et cite les avis concernés.
 - Les statuts sont : GO, À vérifier (GO sous réserve) et NO-GO. Les dates sont celles des avis ; la date de référence est donnée dans le contexte.`;
 
-export function buildContext(profile: Profile, documents: string): string {
+/** `own`: decisions computed in the browser session (company built in the profile builder); otherwise the demo decisions. */
+export function buildContext(profile: Profile, documents: string, own?: Tender[]): string {
   const ds = getDataset();
-  const tenders = ds.tenders.filter((t) => t.profileId === profile.id);
+  const tenders = own ?? ds.tenders.filter((t) => t.profileId === profile.id);
   const p = {
     nom: profile.name,
     secteur: profile.sector,

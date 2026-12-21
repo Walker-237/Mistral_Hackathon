@@ -4,10 +4,10 @@ export function fmtDate(iso: string | null, opts: Intl.DateTimeFormatOptions = {
 }
 
 export function fmtEur(n: number | null): string {
-  if (n === null) return "non indiqué";
-  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(n % 1_000_000 === 0 ? 0 : 1).replace(".", ",")} M€`;
-  if (n >= 1_000) return `${Math.round(n / 1_000)} k€`;
-  return `${n} €`;
+  if (n === null) return "non\u00a0indiqué";
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(n % 1_000_000 === 0 ? 0 : 1).replace(".", ",")}\u00a0M€`;
+  if (n >= 1_000) return `${Math.round(n / 1_000)}\u00a0k€`;
+  return `${n}\u00a0€`;
 }
 
 /** Whole days from `from` to `to` (ISO dates), negative if already past. */
@@ -23,4 +23,4 @@ export const PURCHASE_LABEL: Record<string, string> = {
   travaux: "Travaux",
 };
 
-export const pct = (a: number, b: number): string => (b ? `${Math.round((a / b) * 100)} %` : "n/c");
+export const pct = (a: number, b: number): string => (b ? `${Math.round((a / b) * 100)}\u00a0%` : "n/c");

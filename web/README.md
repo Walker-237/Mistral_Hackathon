@@ -1,4 +1,4 @@
-# Veille, the TenderWatch front end
+# Veille, the web app
 
 Next.js (App Router) + Tailwind + lucide-react, French UI. A morning-briefing view of the agent's pre-computed decisions.
 Journey: landing → `/bienvenue` (details) → `/offres` → `/paiement` (simulated, the analysis is locked until it is done) → `/analyse`.

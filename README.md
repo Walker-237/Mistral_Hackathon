@@ -1,6 +1,12 @@
-# TenderWatch
+# Veille
 
-An AI agent that reads French public tenders (BOAMP) and tells an SME **which ones to answer**, why, who should handle them and what to submit. Built on the Mistral API.
+**Live demo: https://mistral-hackathon-kohl.vercel.app/**
+
+Veille reads this week's French public tenders (BOAMP) and tells an SME **which ones to answer**, why, who should handle them and what to submit. Built on the Mistral API.
+
+![Veille, the "Aujourd'hui" morning briefing (demo mode, fictional company)](docs/aujourdhui.png)
+
+*The Python package keeps its original folder name, `tenderwatch/`.*
 
 ## Problem
 Hundreds of tender notices are published every day. Keyword alerts catch the topic but ignore eligibility, so SMEs
@@ -8,8 +14,8 @@ either miss opportunities or spend hours on notices they cannot win: a missing c
 a service they do not offer.
 
 ## Solution
-For each company profile, TenderWatch returns a **go / no-go with factual reasons**, routes each "go" to a business
-unit and lists the documents to submit. Results are shown in a Streamlit dashboard.
+For each company profile, Veille returns a **go / no-go with factual reasons**, routes each "go" to a business
+unit and lists the documents to submit. Results are shown in the Veille web app (live demo above); a Streamlit dashboard remains for local use.
 
 ## Architecture
 ```mermaid
@@ -66,6 +72,13 @@ After the first evaluation on 50 hand-labeled pairs (which means these fixes wer
 |---|---|
 | The agent said "go" for on-site services in departments the company does not cover, even inventing "covered region". It was never given the department. | The notice's department codes are passed to the decision step, and a deterministic area rule runs before the model. |
 | The agent said "go" on contracts of 3.5 M€ and 80 M€ for companies capped at 600 k€ and 250 k€, although the amount had been extracted correctly. | Deterministic cap rule on the extracted amount; unknown amounts are only flagged "to verify". |
+
+After a **live test with a new company** (a cleaning SME, departments 69/01/38, on the notices of the last 7 days). The decision prompt and rules were not touched:
+
+| What failed | What changed |
+|---|---|
+| The pre-filter matched generic words taken from multi-word services ("bâtiments", "publics", "service", "prestations"): 1,566 of 1,818 notices "contained the keywords", and the notices that passed were construction works, so no cleaning tender was ever judged. | CPV first: at the end of onboarding one Mistral call maps the services to CPV prefixes (e.g. nettoyage → 909), shown as editable chips and saved in the profile. Works notices (CPV 45) are dropped unless the company does works. Keywords are only a fallback for notices without a code, and only distinctive ones (generic words are ignored). The "keywords" counter uses the same logic. |
+| *After the fix:* 49 notices were in scope, 47 of them cleaning (CPV 909), but only 2 are in 69/01/38 this week (the rest are out of zone). Both were judged GO at low confidence. | One of them, the cleaning and disinfection of **drinking-water tanks**, is not "nettoyage de locaux": it matched on the word "nettoyage". This is why the optional **"Ce que vous ne faites pas"** onboarding step exists: Mistral suggests likely near-misses (e.g. "désinfection des réservoirs") that the user can keep, and they are passed to the agent as excluded services. If the step is skipped the agent behaves as before. |
 
 ## Evaluation method
 - **Development set, 50 (profile, tender) pairs** of real BOAMP notices: for each of the 5 profiles, 7 plausible tenders,
@@ -188,8 +201,6 @@ evaluation are untouched.
 
 See `web/README.md` for the data files.
 
-### Public demo (Streamlit Community Cloud)
-The demo reads `data/demo_results.json` (real pipeline output saved with `python run.py export-demo`) and never calls Mistral.
-It holds 85 decisions on 562 notices published 13-16 December 2026 (19 GO). These are raw agent outputs: they are **not** part of the evaluation and have not been reviewed by hand.
-1. New app from the GitHub repo: branch `main`, main file `dashboard.py`, Python 3.12 (Advanced settings).
-2. In the app's Secrets, set `DEMO_MODE = "1"` (see `.streamlit/secrets.toml.example`). No API key is needed.
+### Live demo (Vercel)
+https://mistral-hackathon-kohl.vercel.app/ runs the `web/` app (Root Directory `web`, env var `MISTRAL_API_KEY` on the server only). The main journey is the live analysis for a new company, within the guardrails above. The "Mode démo" link in the footer opens 5 fictional companies on pre-computed results, which never call Mistral:
+those are 85 decisions on 562 notices published 13-16 December 2026 (19 GO), saved with `python run.py export-demo`. They are raw agent outputs: they are **not** part of the evaluation and have not been reviewed by hand.

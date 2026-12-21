@@ -9,10 +9,21 @@ import SimBanner from "./SimBanner";
 import { useVeille } from "./VeilleProvider";
 import { emptyDocs } from "@/lib/docs";
 import { fmtEur } from "@/lib/format";
-import { buildProfile, CERT_SUGGESTIONS, DEPT_PRESETS, DEPT_RE, EXCLUDED_SUGGESTIONS, SECTORS, SERVICE_PRESETS, type ProfileForm } from "@/lib/profile";
+import { buildProfile, CERT_SUGGESTIONS, DEPT_PRESETS, DEPT_RE, EXCLUDED_SUGGESTIONS, MAX_SECTORS, SECTORS, cleanSector, sectorsOf, SERVICE_PRESETS, type ProfileForm } from "@/lib/profile";
 import type { Docs } from "@/lib/types";
 
 type Form = ProfileForm & { docs: Docs };
+
+function OtherSector({ onAdd }: { onAdd: (s: string) => void }) {
+  const [v, setV] = useState("");
+  const add = () => { const s = cleanSector(v); if (s) { onAdd(s); setV(""); } };
+  return (
+    <div className="mt-3 flex gap-2">
+      <input value={v} onChange={(e) => setV(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(); } }} maxLength={60} aria-label="Autre secteur" placeholder="Autre secteur (ex. : aéroports, eau et assainissement)" className="min-w-0 flex-1 rounded-2xl border border-line bg-card px-4 py-2.5 text-sm" />
+      <button type="button" onClick={add} className="btn-ghost rounded-full px-4 text-sm">Ajouter</button>
+    </div>
+  );
+}
 
 function TagInput({ value, onChange, placeholder, suggestions = [], validate, autoFocus = true }: { value: string[]; onChange: (v: string[]) => void; placeholder: string; suggestions?: string[]; validate?: (v: string) => string | null; autoFocus?: boolean }) {
   const [draft, setDraft] = useState("");
@@ -187,12 +198,13 @@ export default function Onboarding() {
         hint: "Combien de contrats similaires avez-vous menés ? Laissez à 0 si aucun.",
         error: null,
         body: (
+          <>
           <div className="grid gap-3 sm:grid-cols-2">
-            {SECTORS.map((s) => {
+            {sectorsOf(f.refs).map((s) => {
               const n = Number(f.refs[s]) || 0;
               return (
                 <div key={s} className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-card px-4 py-2.5 text-sm">
-                  <span className="capitalize">{s}</span>
+                  <span className="block first-letter:uppercase">{s}</span>
                   <span className="flex items-center gap-2">
                     <button type="button" aria-label={`Moins ${s}`} onClick={() => set("refs", { ...f.refs, [s]: String(Math.max(0, n - 1)) })} className="grid h-7 w-7 place-items-center rounded-full bg-page hover:bg-line">
                       <Minus size={13} />
@@ -206,6 +218,8 @@ export default function Onboarding() {
               );
             })}
           </div>
+          {sectorsOf(f.refs).length < MAX_SECTORS && <OtherSector onAdd={(s) => !(s in f.refs) && !SECTORS.includes(s) && set("refs", { ...f.refs, [s]: "1" })} />}
+        </>
         ),
       },
       {

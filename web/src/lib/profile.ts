@@ -19,7 +19,30 @@ export const SERVICE_PRESETS: ServicePreset[] = [
 
 export const EXCLUDED_SUGGESTIONS = ["Gros œuvre", "Désamiantage", "Fourniture de matériel", "Achat de licences", "Infogérance on-premise 24/7", "Édition de progiciels", "Travaux de voirie"];
 export const CERT_SUGGESTIONS = ["ISO 9001", "ISO 27001", "ISO 14001", "Qualibat", "RGE", "MASE", "Qualiopi", "HDS"];
-export const SECTORS = ["collectivités territoriales", "enseignement supérieur", "industrie", "transport", "banque/assurance", "santé", "défense"];
+/**
+ * Reference sectors offered at onboarding. The key is what goes into references_by_sector and is read by the
+ * decision step next to the notice's extraction (buyer_sector: collectivité territoriale | État | santé |
+ * enseignement | autre, and references[].sector, free text). Each key therefore starts with the word the
+ * extraction uses for that buyer type ("enseignement", "santé") and carries the synonyms a notice would use.
+ */
+export const SECTORS = [
+  "collectivités territoriales",
+  "enseignement scolaire (écoles, collèges, lycées)",
+  "enseignement supérieur",
+  "tertiaire / bureaux",
+  "logement social",
+  "culture et sport",
+  "santé et médico-social",
+  "industrie",
+  "transport",
+  "banque/assurance",
+  "défense",
+];
+export const MAX_SECTORS = 20;
+/** Cleans a custom sector typed by the user. */
+export const cleanSector = (s: string) => s.replace(/\s+/g, " ").trim().slice(0, 60).toLowerCase();
+/** Every sector of a form: the presets, then the custom ones the user added (kept even at 0). */
+export const sectorsOf = (refs: Record<string, string>) => [...SECTORS, ...Object.keys(refs).filter((k) => !SECTORS.includes(k))].slice(0, MAX_SECTORS);
 export const DEPT_PRESETS: { label: string; depts: string[] }[] = [
   { label: "Île-de-France", depts: ["75", "77", "78", "91", "92", "93", "94", "95"] },
   { label: "Auvergne-Rhône-Alpes (Rhône, Isère, Loire…)", depts: ["69", "01", "38", "42", "07", "26", "73", "74"] },
@@ -75,7 +98,7 @@ export function buildProfile(f: ProfileForm): Profile {
     not_certified: [],
     services: f.services,
     excluded_services: f.excluded,
-    references_by_sector: Object.fromEntries(SECTORS.map((s) => [s, Number(f.refs[s]) || 0])),
+    references_by_sector: Object.fromEntries(sectorsOf(f.refs).map((s) => [s, Number(f.refs[s]) || 0])),
     business_units: [{ name: "Équipe appels d'offres", scope: f.services.join(", ") }],
     prefilter: { cpv_prefixes: cpv, include_keywords: kw, exclude_keywords: exclude, min_days_to_deadline: 5 },
   };
@@ -108,7 +131,7 @@ export function sanitizeProfile(x: unknown): Profile | null {
     not_certified: strs(o.not_certified),
     services,
     excluded_services: strs(o.excluded_services),
-    references_by_sector: Object.fromEntries(Object.entries((o.references_by_sector ?? {}) as Record<string, unknown>).slice(0, 12).map(([k, v]) => [str(k, 60), int(v)])),
+    references_by_sector: Object.fromEntries(Object.entries((o.references_by_sector ?? {}) as Record<string, unknown>).slice(0, MAX_SECTORS).map(([k, v]) => [str(k, 60), int(v)])),
     business_units: (Array.isArray(o.business_units) ? o.business_units.slice(0, 6) : []).map((b) => ({ name: str((b as Record<string, unknown>)?.name, 80), scope: str((b as Record<string, unknown>)?.scope, 300) })).filter((b) => b.name),
     prefilter: {
       cpv_prefixes: strs(pf.cpv_prefixes, 30, 8).filter((c) => /^\d+$/.test(c)),
